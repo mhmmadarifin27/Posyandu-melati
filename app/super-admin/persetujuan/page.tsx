@@ -43,7 +43,7 @@ export default function SuperAdminPersetujuanPage() {
   const handleSyncCloud = async (showNotification = false) => {
     setIsSyncing(true);
     try {
-      await PosyanduStore.syncFromSupabase();
+      await PosyanduStore.syncFromSupabase(showNotification);
       loadData();
       if (showNotification) {
         toast.success(

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Sidebar as BaseSidebar,
   SidebarHeader,
@@ -47,8 +47,13 @@ function isNavItemActive(pathname: string | null, href: string): boolean {
 
 export default function Sidebar({ className = '' }: SidebarProps) {
   const pathname = usePathname();
-  const { session, isClientReady } = usePortalSession();
-  const isSuperAdmin = session?.role === 'super_admin' || Boolean(pathname?.startsWith('/super-admin'));
+  const router = useRouter();
+  const { session, isClientReady, pendingHref, startNavigation } = usePortalSession();
+  const effectivePath = pendingHref || pathname;
+  const isSuperAdmin =
+    session?.role === 'super_admin' || Boolean(pathname?.startsWith('/super-admin'));
+  const isRolePendingOnAccountPage =
+    pathname === '/pengaturan-akun' && !session && !isClientReady;
 
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -68,6 +73,37 @@ export default function Sidebar({ className = '' }: SidebarProps) {
   const profileJabatan =
     session?.jabatan ||
     (isSuperAdmin ? 'SaaS Super Admin • Puskesmas Pembina' : `Admin Pengelola ${tenantName}`);
+
+  // Eagerly prefetch semua rute menu aktif agar perpindahan antar halaman instan
+  useEffect(() => {
+    const routesToPrefetch = isSuperAdmin
+      ? [
+          '/super-admin/dashboard',
+          '/super-admin/posyandu',
+          '/super-admin/persetujuan',
+          '/super-admin/pengguna',
+          '/super-admin/rekapitulasi',
+          '/super-admin/kelola-landing',
+          '/pengaturan-akun',
+        ]
+      : [
+          '/dashboard',
+          '/rekomendasi-mbg',
+          '/e-kms',
+          '/balita',
+          '/bumil',
+          '/lansia',
+          '/laporan',
+          '/pengaturan-akun',
+        ];
+    routesToPrefetch.forEach((route) => {
+      try {
+        router.prefetch(route);
+      } catch {
+        // ignore prefetch errors
+      }
+    });
+  }, [isSuperAdmin, router]);
 
   useEffect(() => {
     const savedCollapsed = localStorage.getItem('posyandu_sidebar_collapsed');
@@ -159,12 +195,13 @@ export default function Sidebar({ className = '' }: SidebarProps) {
 
   const renderDesktopItems = (items: NavItemConfig[]) =>
     items.map((item) => {
-      const isActive = isNavItemActive(pathname, item.href);
+      const isActive = isNavItemActive(effectivePath, item.href);
       return (
         <SidebarItem
           key={item.href}
           icon={item.icon}
           href={item.href}
+          onClick={() => startNavigation(item.href)}
           badge={!collapsed ? item.badge : null}
           active={isActive}
           className={`transition-all text-xs font-semibold rounded-xl ${
@@ -241,7 +278,13 @@ export default function Sidebar({ className = '' }: SidebarProps) {
           </SidebarHeader>
 
           <SidebarNav className="p-2 space-y-4 overflow-y-auto">
-            {isSuperAdmin ? (
+            {isRolePendingOnAccountPage ? (
+              <div className="px-3 py-4 space-y-2.5">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="h-8 rounded-xl bg-slate-100/80 animate-pulse" />
+                ))}
+              </div>
+            ) : isSuperAdmin ? (
               <SidebarSection label="Portal Super Admin">{renderDesktopItems(superAdminNav)}</SidebarSection>
             ) : (
               <>

@@ -151,8 +151,8 @@ export default function LoginPage() {
         window.dispatchEvent(new CustomEvent('posyandu_auth_changed', { detail: verifiedUser }));
       }
 
-      // Tarik data terbaru sesuai hak akses & RLS Supabase
-      PosyanduStore.syncFromSupabase().catch(() => {});
+      // Tarik data terbaru sesuai hak akses & RLS Supabase (force=true setelah login baru)
+      PosyanduStore.syncFromSupabase(true).catch(() => {});
 
       const isSuper = verifiedUser.role === 'super_admin';
       setSuccessMessage(
@@ -162,9 +162,8 @@ export default function LoginPage() {
       );
 
       setTimeout(() => {
-        router.refresh();
         router.push(isSuper ? '/super-admin/dashboard' : '/dashboard');
-      }, 350);
+      }, 150);
     } catch (err) {
       console.error('Login error:', err);
       setErrorMessage('Terjadi kesalahan jaringan saat masuk. Silakan coba lagi.');

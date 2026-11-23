@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    optimizePackageImports: ["framer-motion", "lucide-react", "@tabler/icons-react", "recharts"],
+  },
   async redirects() {
     return [
       { source: "/admin", destination: "/super-admin/dashboard", permanent: true },

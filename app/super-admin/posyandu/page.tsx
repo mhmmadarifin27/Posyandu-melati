@@ -26,12 +26,15 @@ import { PosyanduTenant, PosyanduRegistrationRequest } from '@/types/posyandu';
 import { toast } from '@/components/ui/custom-toast';
 
 function computeTenantStats(tenantList: PosyanduTenant[]) {
+  const allBalita = PosyanduStore.getBalita('all');
+  const allBumil = PosyanduStore.getBumil('all');
+  const allLansia = PosyanduStore.getLansia('all');
   const stats: Record<string, { balita: number; bumil: number; lansia: number }> = {};
   tenantList.forEach((t) => {
     stats[t.nama] = {
-      balita: PosyanduStore.getBalita(t.nama).length,
-      bumil: PosyanduStore.getBumil(t.nama).length,
-      lansia: PosyanduStore.getLansia(t.nama).length,
+      balita: allBalita.filter((b) => PosyanduStore.matchesPosyandu(b.posyandu, t.nama)).length,
+      bumil: allBumil.filter((b) => PosyanduStore.matchesPosyandu(b.posyandu, t.nama)).length,
+      lansia: allLansia.filter((l) => PosyanduStore.matchesPosyandu(l.posyandu, t.nama)).length,
     };
   });
   return stats;

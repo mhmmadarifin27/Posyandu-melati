@@ -227,6 +227,7 @@ export const SidebarItem = React.forwardRef<HTMLButtonElement, SidebarItemProps>
             data-active={active ? "true" : undefined}
             aria-current={active ? "page" : undefined}
             href={href}
+            prefetch={true}
             title={title}
             className={composedClassName}
             {...anchorProps}

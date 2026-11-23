@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
   LineChart,
@@ -65,6 +65,24 @@ export default function SuperAdminRekapitulasiPage() {
   const totalStunting = allPemeriksaan.filter(
     (p) => p.statusKMS === '2T' || p.statusKMS === 'BGM' || p.zScoreBBU < -2
   ).length;
+
+  const tenantRows = useMemo(
+    () =>
+      tenants.map((tenant) => {
+        const tenantBalitas = allBalita.filter((b) =>
+          PosyanduStore.matchesPosyandu(b.posyandu, tenant.nama)
+        );
+        const balitaIds = new Set(tenantBalitas.map((b) => b.id));
+        const bmList = allBumil.filter((b) => PosyanduStore.matchesPosyandu(b.posyandu, tenant.nama));
+        const lCount = allLansia.filter((l) => PosyanduStore.matchesPosyandu(l.posyandu, tenant.nama)).length;
+        const wf2tCount = allPemeriksaan.filter(
+          (p) => balitaIds.has(p.balitaId) && (p.statusKMS === '2T' || p.statusKMS === 'BGM')
+        ).length;
+        const kekCount = bmList.filter((b) => b.statusKEK || b.lilaSaatIni < 23.5).length;
+        return { tenant, bCount: tenantBalitas.length, bmCount: bmList.length, lCount, wf2tCount, kekCount };
+      }),
+    [tenants, allBalita, allPemeriksaan, allBumil, allLansia]
+  );
 
   return (
     <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
@@ -191,16 +209,7 @@ export default function SuperAdminRekapitulasiPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {tenants.map((tenant) => {
-                    const bList = PosyanduStore.getBalita(tenant.nama);
-                    const pList = PosyanduStore.getPemeriksaan(tenant.nama);
-                    const bmList = PosyanduStore.getBumil(tenant.nama);
-                    const lList = PosyanduStore.getLansia(tenant.nama);
-
-                    const wf2tCount = pList.filter((p) => p.statusKMS === '2T' || p.statusKMS === 'BGM').length;
-                    const kekCount = bmList.filter((b) => b.statusKEK || b.lilaSaatIni < 23.5).length;
-
-                    return (
+                  {tenantRows.map(({ tenant, bCount, bmCount, lCount, wf2tCount, kekCount }) => (
                       <tr key={tenant.id} className="hover:bg-slate-50/60 transition-colors">
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-3">
@@ -217,12 +226,12 @@ export default function SuperAdminRekapitulasiPage() {
                         </td>
 
                         <td className="py-4 px-4 text-center">
-                          <span className="font-bold text-slate-900">{bList.length}</span>
+                          <span className="font-bold text-slate-900">{bCount}</span>
                           <span className="text-[11px] text-slate-400 ml-1">Anak</span>
                         </td>
 
                         <td className="py-4 px-4 text-center">
-                          <span className="font-bold text-slate-900">{bmList.length}</span>
+                          <span className="font-bold text-slate-900">{bmCount}</span>
                           {kekCount > 0 && (
                             <span className="ml-1.5 px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-bold">
                               {kekCount} KEK
@@ -231,7 +240,7 @@ export default function SuperAdminRekapitulasiPage() {
                         </td>
 
                         <td className="py-4 px-4 text-center">
-                          <span className="font-bold text-slate-900">{lList.length}</span>
+                          <span className="font-bold text-slate-900">{lCount}</span>
                           <span className="text-[11px] text-slate-400 ml-1">Lansia</span>
                         </td>
 
@@ -266,8 +275,7 @@ export default function SuperAdminRekapitulasiPage() {
                           </Link>
                         </td>
                       </tr>
-                    );
-                  })}
+                  ))}
                 </tbody>
               </table>
             </div>

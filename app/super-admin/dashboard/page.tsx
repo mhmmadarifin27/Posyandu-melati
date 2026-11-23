@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
   Building2,
@@ -74,6 +74,23 @@ export default function SuperAdminDashboardPage() {
 
   // Filter Bumil KEK se-Kecamatan (LiLA < 23.5)
   const bumilKEK = bumilList.filter((bm) => bm.statusKEK || bm.lilaSaatIni < 23.5);
+
+  // Hitung ringkasan per tenant di memori (tanpa JSON.parse localStorage berulang saat render)
+  const tenantSummaryMap = useMemo(() => {
+    const map = new Map<string, { balita: number; bumil: number; stunting: number }>();
+    for (const t of tenants) {
+      const tenantBalitas = balitaList.filter((b) => PosyanduStore.matchesPosyandu(b.posyandu, t.nama));
+      const balitaIds = new Set(tenantBalitas.map((b) => b.id));
+      const bumil = bumilList.filter((b) => PosyanduStore.matchesPosyandu(b.posyandu, t.nama)).length;
+      const stunting = pemeriksaanList.filter(
+        (p) =>
+          balitaIds.has(p.balitaId) &&
+          (p.statusKMS === '2T' || p.statusKMS === 'BGM' || p.zScoreBBU < -2)
+      ).length;
+      map.set(t.id, { balita: tenantBalitas.length, bumil, stunting });
+    }
+    return map;
+  }, [tenants, balitaList, bumilList, pemeriksaanList]);
 
   return (
     <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
@@ -334,12 +351,7 @@ export default function SuperAdminDashboardPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {tenants.map((t) => {
-                const balitas = PosyanduStore.getBalita(t.nama);
-                const bumils = PosyanduStore.getBumil(t.nama);
-                const periksas = PosyanduStore.getPemeriksaan(t.nama);
-                const stunting = periksas.filter(
-                  (p) => p.statusKMS === '2T' || p.statusKMS === 'BGM' || p.zScoreBBU < -2
-                ).length;
+                const summary = tenantSummaryMap.get(t.id) || { balita: 0, bumil: 0, stunting: 0 };
 
                 return (
                   <div
@@ -372,15 +384,15 @@ export default function SuperAdminDashboardPage() {
 
                       <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 text-center">
                         <div className="p-2 rounded-xl bg-slate-50">
-                          <div className="text-xs font-black text-slate-800">{balitas.length}</div>
+                          <div className="text-xs font-black text-slate-800">{summary.balita}</div>
                           <div className="text-[10px] text-slate-400 font-semibold">Balita</div>
                         </div>
                         <div className="p-2 rounded-xl bg-slate-50">
-                          <div className="text-xs font-black text-slate-800">{bumils.length}</div>
+                          <div className="text-xs font-black text-slate-800">{summary.bumil}</div>
                           <div className="text-[10px] text-slate-400 font-semibold">Bumil</div>
                         </div>
                         <div className="p-2 rounded-xl bg-rose-50 border border-rose-100">
-                          <div className="text-xs font-black text-rose-700">{stunting}</div>
+                          <div className="text-xs font-black text-rose-700">{summary.stunting}</div>
                           <div className="text-[10px] text-rose-500 font-semibold">Risiko 2T</div>
                         </div>
                       </div>

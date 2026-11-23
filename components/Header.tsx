@@ -63,7 +63,8 @@ export default function Header({
     };
   }, []);
 
-  const hideSearchBar = isSuperAdmin;
+  const hideSearchBar =
+    isSuperAdmin || (pathname === '/pengaturan-akun' && !session && !isClientReady);
 
   // Listen to outside click to close search dropdown
   useEffect(() => {
