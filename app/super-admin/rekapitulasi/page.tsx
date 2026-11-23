@@ -15,19 +15,29 @@ import {
   ArrowRight,
   TrendingUp,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import Breadcrumbs from '@/components/Breadcrumbs';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
 import { PosyanduTenant, Balita, PemeriksaanBalita, IbuHamil, Lansia } from '@/types/posyandu';
 import { toast } from '@/components/ui/custom-toast';
 
 export default function SuperAdminRekapitulasiPage() {
-  const [tenants, setTenants] = useState<PosyanduTenant[]>([]);
-  const [allBalita, setAllBalita] = useState<Balita[]>([]);
-  const [allPemeriksaan, setAllPemeriksaan] = useState<PemeriksaanBalita[]>([]);
-  const [allBumil, setAllBumil] = useState<IbuHamil[]>([]);
-  const [allLansia, setAllLansia] = useState<Lansia[]>([]);
+  const { isClientReady } = usePortalSession();
+  const [tenants, setTenants] = useState<PosyanduTenant[]>(() =>
+    isClientReady ? PosyanduStore.getPosyanduList() : []
+  );
+  const [allBalita, setAllBalita] = useState<Balita[]>(() =>
+    isClientReady ? PosyanduStore.getBalita('all') : []
+  );
+  const [allPemeriksaan, setAllPemeriksaan] = useState<PemeriksaanBalita[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaan('all') : []
+  );
+  const [allBumil, setAllBumil] = useState<IbuHamil[]>(() =>
+    isClientReady ? PosyanduStore.getBumil('all') : []
+  );
+  const [allLansia, setAllLansia] = useState<Lansia[]>(() =>
+    isClientReady ? PosyanduStore.getLansia('all') : []
+  );
 
   useEffect(() => {
     let active = true;
@@ -57,13 +67,7 @@ export default function SuperAdminRekapitulasiPage() {
   ).length;
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900 font-sans selection:bg-[#fce1e4] selection:text-[#80000f]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header />
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+    <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
           {/* Breadcrumb & Lokasi Navigasi */}
           <Breadcrumbs
             items={[
@@ -269,8 +273,6 @@ export default function SuperAdminRekapitulasiPage() {
             </div>
           </div>
         </main>
-      </div>
-    </div>
   );
 }
 

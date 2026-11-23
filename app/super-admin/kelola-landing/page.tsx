@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
 import {
   PanelsTopLeft,
   Image as ImageIcon,
@@ -10,28 +9,25 @@ import {
   Trash2,
   CheckCircle2,
   RotateCcw,
-  ExternalLink,
   Eye,
-  Lock,
-  ArrowLeft,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import Breadcrumbs from '@/components/Breadcrumbs';
+import { usePortalSession } from '@/components/PortalShell';
 import TiltedGridHero from '@/components/ui/tilted-grid-hero';
 import {
   LandingStore,
   GalleryPhoto,
   DEFAULT_GALLERY_PHOTOS,
 } from '@/lib/landing-store';
-import { UserRole } from '@/types/posyandu';
 import { toast } from '@/components/ui/custom-toast';
 
 export default function SuperAdminKelolaLandingPage() {
-  const [currentRole, setCurrentRole] = useState<UserRole>('bidan');
+  const { isClientReady } = usePortalSession();
 
   // State Galeri Foto (Hanya upload dari perangkat)
-  const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
+  const [photos, setPhotos] = useState<GalleryPhoto[]>(() =>
+    isClientReady ? LandingStore.getGalleryImages() : DEFAULT_GALLERY_PHOTOS
+  );
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
@@ -42,12 +38,6 @@ export default function SuperAdminKelolaLandingPage() {
     queueMicrotask(() => {
       if (!active) return;
       setPhotos(LandingStore.getGalleryImages());
-      if (typeof window !== 'undefined') {
-        const savedRole = localStorage.getItem('posyandu_active_role');
-        if (savedRole) {
-          setCurrentRole(savedRole as UserRole);
-        }
-      }
     });
 
     const handleUpdate = () => {
@@ -144,67 +134,19 @@ export default function SuperAdminKelolaLandingPage() {
     }, 3500);
   };
 
-  // Preset foto cepat posyandu yang bisa langsung ditambahkan kader
-  const presetPhotos = [
-    { label: 'Penimbangan Balita', src: '/images/dok_timbang_balita.jpg' },
-    { label: 'Pemeriksaan Bumil', src: '/images/dok_bumil_checkup.jpg' },
-    { label: 'Imunisasi Balita', src: '/images/galeri_imunisasi.jpg' },
-    { label: 'Senam Lansia', src: '/images/galeri_lansia.jpg' },
-    { label: 'Menu PMT Sehat', src: '/images/galeri_pmt.jpg' },
-    { label: 'Suasana Pelayanan', src: '/images/hero_posyandu.jpg' },
-  ];
-
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900 font-sans selection:bg-[#fce1e4] selection:text-[#80000f]">
-      <Sidebar />
+    <main className="p-6 sm:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+      {/* Breadcrumb & Lokasi Navigasi */}
+      <Breadcrumbs
+        items={[
+          { label: 'Dashboard', href: '/super-admin/dashboard' },
+          { label: 'Kelola Landing Page' },
+        ]}
+        backHref="/super-admin/dashboard"
+        backLabel="Kembali ke Dashboard"
+      />
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header
-          currentRole={currentRole}
-          onRoleChange={setCurrentRole}
-          onOpenWeighing={() => {}}
-          urgentCount={0}
-        />
-
-        <main className="p-6 sm:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
-          {/* Breadcrumb & Lokasi Navigasi */}
-          <Breadcrumbs
-            items={[
-              { label: 'Dashboard', href: '/super-admin/dashboard' },
-              { label: 'Kelola Landing Page' },
-            ]}
-            backHref="/super-admin/dashboard"
-            backLabel="Kembali ke Dashboard"
-          />
-          {currentRole !== 'super_admin' ? (
-            <div className="p-8 sm:p-12 rounded-3xl bg-white border-2 border-[#f8c8c8] shadow-sm text-center max-w-xl mx-auto my-12 space-y-5">
-              <div className="w-16 h-16 rounded-2xl bg-[#fff0f2] border border-[#fce1e4] text-[#80000f] flex items-center justify-center mx-auto shadow-xs">
-                <Lock className="w-8 h-8 text-[#80000f]" />
-              </div>
-              <div className="space-y-2">
-                <span className="px-3 py-1 rounded-full text-[10.5px] font-extrabold uppercase bg-[#fff0f2] text-[#80000f] border border-[#fce1e4]">
-                  Wewenang Khusus Super Admin
-                </span>
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                  Pengelolaan Landing Page Dikhususkan untuk Super Admin
-                </h2>
-                <p className="text-xs text-slate-600 leading-relaxed max-w-md mx-auto">
-                  Sesuai tata kelola platform SaaS, pengelolaan publikasi landing page, galeri dokumentasi, dan media promosi dikelola terpusat oleh Super Admin Puskesmas. Admin Posyandu difokuskan pada pelayanan operasional warga.
-                </p>
-              </div>
-              <div className="pt-2">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#80000f] hover:bg-[#66000c] text-white text-xs font-bold transition-all shadow-md hover:scale-102"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Kembali ke Dashboard</span>
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Header Seksi */}
+      {/* Header Seksi */}
           <div className="bg-white p-6 rounded-3xl border border-[#fce1e4] shadow-xs">
             <div>
               <div className="flex items-center gap-2 text-xs font-bold text-[#80000f] uppercase tracking-wider mb-1">
@@ -406,11 +348,7 @@ export default function SuperAdminKelolaLandingPage() {
                 </div>
               </div>
             </div>
-          </>
-        )}
       </main>
-    </div>
-  </div>
-);
+  );
 }
 

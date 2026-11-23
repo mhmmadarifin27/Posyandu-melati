@@ -4,57 +4,39 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Building2,
-  Users,
-  Baby,
-  HeartPulse,
-  AlertTriangle,
-  ClipboardCheck,
   LineChart,
   PanelsTopLeft,
   ArrowRight,
-  MapPin,
-  Calendar,
-  CheckCircle2,
-  ExternalLink,
   ChevronRight,
-  TrendingDown,
-  Activity,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
 import { PosyanduTenant, Balita, IbuHamil, PemeriksaanBalita, PosyanduRegistrationRequest } from '@/types/posyandu';
 
-const MONTH_NAMES = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-];
-
 export default function SuperAdminDashboardPage() {
-  const [tenants, setTenants] = useState<PosyanduTenant[]>([]);
-  const [registrations, setRegistrations] = useState<PosyanduRegistrationRequest[]>([]);
-  const [selectedMonth, setSelectedMonth] = useState(11);
-  const [selectedYear, setSelectedYear] = useState(2026);
-
-  const [balitaList, setBalitaList] = useState<Balita[]>([]);
-  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>([]);
-  const [bumilList, setBumilList] = useState<IbuHamil[]>([]);
+  const { isClientReady } = usePortalSession();
+  const [tenants, setTenants] = useState<PosyanduTenant[]>(() =>
+    isClientReady ? PosyanduStore.getPosyanduList() : []
+  );
+  const [registrations, setRegistrations] = useState<PosyanduRegistrationRequest[]>(() =>
+    isClientReady ? PosyanduStore.getRegistrations() : []
+  );
+  const [balitaList, setBalitaList] = useState<Balita[]>(() =>
+    isClientReady ? PosyanduStore.getBalita() : []
+  );
+  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaan() : []
+  );
+  const [bumilList, setBumilList] = useState<IbuHamil[]>(() =>
+    isClientReady ? PosyanduStore.getBumil() : []
+  );
 
   const loadData = () => {
-    const allTenants = PosyanduStore.getPosyanduList();
-    setTenants(allTenants);
-
-    const allRegs = PosyanduStore.getRegistrations();
-    setRegistrations(allRegs);
-
-    // Dashboard Super Admin selalu menampilkan agregat total se-Kecamatan
-    const balitas = PosyanduStore.getBalita();
-    const periksas = PosyanduStore.getPemeriksaan();
-    const bumils = PosyanduStore.getBumil();
-
-    setBalitaList(balitas);
-    setPemeriksaanList(periksas);
-    setBumilList(bumils);
+    setTenants(PosyanduStore.getPosyanduList());
+    setRegistrations(PosyanduStore.getRegistrations());
+    setBalitaList(PosyanduStore.getBalita());
+    setPemeriksaanList(PosyanduStore.getPemeriksaan());
+    setBumilList(PosyanduStore.getBumil());
   };
 
   useEffect(() => {
@@ -94,13 +76,7 @@ export default function SuperAdminDashboardPage() {
   const bumilKEK = bumilList.filter((bm) => bm.statusKEK || bm.lilaSaatIni < 23.5);
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900 font-sans selection:bg-[#fce1e4] selection:text-[#80000f]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header />
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+    <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
           {/* Top Title Bar */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1">
             <div>
@@ -425,7 +401,5 @@ export default function SuperAdminDashboardPage() {
             </div>
           </div>
         </main>
-      </div>
-    </div>
   );
 }

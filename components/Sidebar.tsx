@@ -15,6 +15,7 @@ import {
 import { KeyRound, LogOut, ChevronUp } from 'lucide-react';
 import { toast } from '@/components/ui/custom-toast';
 import { PosyanduStore, supabase } from '@/lib/supabase';
+import { usePortalSession } from '@/components/PortalShell';
 import {
   buildSuperAdminNav,
   ADMIN_MAIN_NAV,
@@ -29,49 +30,50 @@ interface SidebarProps {
   className?: string;
 }
 
+function isNavItemActive(pathname: string | null, href: string): boolean {
+  if (!pathname) return false;
+  if (pathname === href) return true;
+  if (
+    href === '/super-admin/posyandu' &&
+    (pathname.startsWith('/super-admin/persetujuan') || pathname.startsWith('/super-admin/pengguna'))
+  ) {
+    return true;
+  }
+  if (href === '/super-admin/rekapitulasi' && pathname.startsWith('/super-admin/rekomendasi-mbg')) {
+    return true;
+  }
+  return false;
+}
+
 export default function Sidebar({ className = '' }: SidebarProps) {
   const pathname = usePathname();
-  const isSuperPath = Boolean(pathname?.startsWith('/super-admin'));
+  const { session, isClientReady } = usePortalSession();
+  const isSuperAdmin = session?.role === 'super_admin' || Boolean(pathname?.startsWith('/super-admin'));
 
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(isSuperPath);
-  const [tenantName, setTenantName] = useState<string>(
-    isSuperPath ? 'Puskesmas Pembina' : 'PosyanduGo'
-  );
-  const [profileName, setProfileName] = useState<string>(
-    isSuperPath ? 'Super Admin Puskesmas' : 'Admin Posyandu'
-  );
-  const [profileJabatan, setProfileJabatan] = useState<string>(
-    isSuperPath ? 'SaaS Super Admin • Puskesmas Pembina' : 'Admin Pengelola Posyandu'
-  );
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [pendingCount, setPendingCount] = useState<number>(0);
-  const [activeTenantCount, setActiveTenantCount] = useState<number>(0);
+  const [pendingCount, setPendingCount] = useState<number>(() =>
+    isClientReady ? PosyanduStore.getRegistrations().filter((r) => r.status === 'pending').length : 0
+  );
+  const [activeTenantCount, setActiveTenantCount] = useState<number>(() =>
+    isClientReady ? PosyanduStore.getPosyanduList().length : 0
+  );
   const desktopFooterRef = useRef<HTMLDivElement>(null);
 
+  const tenantName =
+    session?.posyanduNama || (isSuperAdmin ? 'Puskesmas Pembina' : 'PosyanduGo');
+  const profileName =
+    session?.nama || (isSuperAdmin ? 'Super Admin Puskesmas' : 'Admin Posyandu');
+  const profileJabatan =
+    session?.jabatan ||
+    (isSuperAdmin ? 'SaaS Super Admin • Puskesmas Pembina' : `Admin Pengelola ${tenantName}`);
+
   useEffect(() => {
-    const syncProfile = () => {
-      const savedCollapsed = localStorage.getItem('posyandu_sidebar_collapsed');
-      if (savedCollapsed !== null) {
-        setCollapsed(savedCollapsed === 'true');
-      }
-
-      const authUser = PosyanduStore.getActiveUser();
-      const isSuper = Boolean(pathname?.startsWith('/super-admin')) || authUser?.role === 'super_admin';
-      setIsSuperAdmin(isSuper);
-
-      const posyanduVal =
-        authUser?.posyanduNama ||
-        authUser?.posyandu ||
-        (isSuper ? 'Puskesmas Pembina' : 'Posyandu Unit');
-      setTenantName(posyanduVal);
-      setProfileName(authUser?.nama || (isSuper ? 'Super Admin Puskesmas' : 'Admin Posyandu'));
-      setProfileJabatan(
-        authUser?.jabatan ||
-          (isSuper ? 'SaaS Super Admin • Puskesmas Pembina' : `Admin Pengelola ${posyanduVal}`)
-      );
-    };
+    const savedCollapsed = localStorage.getItem('posyandu_sidebar_collapsed');
+    if (savedCollapsed !== null) {
+      queueMicrotask(() => setCollapsed(savedCollapsed === 'true'));
+    }
 
     const handleClickOutside = (e: MouseEvent) => {
       if (desktopFooterRef.current && !desktopFooterRef.current.contains(e.target as Node)) {
@@ -79,18 +81,11 @@ export default function Sidebar({ className = '' }: SidebarProps) {
       }
     };
 
-    const id = requestAnimationFrame(syncProfile);
     document.addEventListener('mousedown', handleClickOutside);
-    window.addEventListener('posyandu_profile_updated', syncProfile);
-    window.addEventListener('storage', syncProfile);
-
     return () => {
-      cancelAnimationFrame(id);
       document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('posyandu_profile_updated', syncProfile);
-      window.removeEventListener('storage', syncProfile);
     };
-  }, [pathname]);
+  }, []);
 
   useEffect(() => {
     const handleToggle = () => setMobileOpen((prev) => !prev);
@@ -114,14 +109,13 @@ export default function Sidebar({ className = '' }: SidebarProps) {
       }
     };
 
-    const id = requestAnimationFrame(updateStats);
+    queueMicrotask(updateStats);
     window.addEventListener('storage', updateStats);
     window.addEventListener('posyandu_registrations_updated', updateStats);
     window.addEventListener('posyandu_tenants_updated', updateStats);
     window.addEventListener('posyandu_list_updated', updateStats);
 
     return () => {
-      cancelAnimationFrame(id);
       window.removeEventListener('storage', updateStats);
       window.removeEventListener('posyandu_registrations_updated', updateStats);
       window.removeEventListener('posyandu_tenants_updated', updateStats);
@@ -152,6 +146,7 @@ export default function Sidebar({ className = '' }: SidebarProps) {
         }
         localStorage.removeItem('posyandu_auth_user');
         localStorage.removeItem('posyandu_active_role');
+        window.dispatchEvent(new CustomEvent('posyandu_auth_changed', { detail: null }));
         toast.success('Berhasil Logout', 'Sesi kerja Anda telah diakhiri secara aman.');
         setTimeout(() => {
           window.location.href = '/login';
@@ -164,7 +159,7 @@ export default function Sidebar({ className = '' }: SidebarProps) {
 
   const renderDesktopItems = (items: NavItemConfig[]) =>
     items.map((item) => {
-      const isActive = pathname === item.href;
+      const isActive = isNavItemActive(pathname, item.href);
       return (
         <SidebarItem
           key={item.href}

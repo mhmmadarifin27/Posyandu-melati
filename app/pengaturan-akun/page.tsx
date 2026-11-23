@@ -11,52 +11,108 @@ import {
   Phone,
   Building2,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import PasswordChangeCard from '@/components/account/PasswordChangeCard';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore, supabase, isSupabaseConfigured, ensureUuid } from '@/lib/supabase';
 import { sanitizeText } from '@/lib/utils';
 import { toast } from '@/components/ui/custom-toast';
 import type { UserRole } from '@/types/posyandu';
 
 export default function PengaturanAkunPage() {
-  const [activeRole, setActiveRole] = useState<UserRole>('admin_posyandu');
-  const [userEmail, setUserEmail] = useState('');
-  const [userId, setUserId] = useState('');
-  const [posyanduNama, setPosyanduNama] = useState('Posyandu Unit');
-  const [nama, setNama] = useState('');
-  const [noHp, setNoHp] = useState('');
-  const [jabatan, setJabatan] = useState('');
+  const { session, isClientReady, setSession } = usePortalSession();
+
+  const resolveInitialAccount = () => {
+    const localUser = isClientReady ? PosyanduStore.getActiveUser() : null;
+    const accounts = isClientReady ? PosyanduStore.getAccounts() : [];
+    const currentEmail = session?.email || localUser?.email || accounts[0]?.email || '';
+    const matched = accounts.find((a) => a.email.toLowerCase() === currentEmail.toLowerCase());
+    const currentRole: UserRole =
+      session?.role || localUser?.role || matched?.role || 'admin_posyandu';
+    const currentPosyandu =
+      currentRole === 'super_admin'
+        ? 'Puskesmas Pembina (Semua Unit)'
+        : session?.posyanduNama ||
+          localUser?.posyanduNama ||
+          localUser?.posyandu ||
+          matched?.posyanduNama ||
+          'Posyandu Unit';
+
+    return {
+      id: session?.id || localUser?.id || matched?.id || '',
+      email: currentEmail,
+      role: currentRole,
+      posyanduNama: currentPosyandu,
+      nama:
+        session?.nama ||
+        localUser?.nama ||
+        matched?.nama ||
+        (currentRole === 'super_admin' ? 'Super Admin Puskesmas' : 'Admin Posyandu'),
+      noHp: session?.noHp || localUser?.noHp || matched?.noHp || '',
+      jabatan:
+        session?.jabatan ||
+        localUser?.jabatan ||
+        matched?.jabatan ||
+        (currentRole === 'super_admin'
+          ? 'Super Admin • Puskesmas Pembina'
+          : `Ketua & Admin ${currentPosyandu}`),
+    };
+  };
+
+  const initial = resolveInitialAccount();
+  const [activeRole, setActiveRole] = useState<UserRole>(initial.role);
+  const [userEmail, setUserEmail] = useState(initial.email);
+  const [userId, setUserId] = useState(initial.id);
+  const [posyanduNama, setPosyanduNama] = useState(initial.posyanduNama);
+  const [nama, setNama] = useState(initial.nama);
+  const [noHp, setNoHp] = useState(initial.noHp);
+  const [jabatan, setJabatan] = useState(initial.jabatan);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const loadAccountData = () => {
     if (typeof window === 'undefined') return;
     const activeUser = PosyanduStore.getActiveUser();
     const accounts = PosyanduStore.getAccounts();
-    const currentEmail = activeUser?.email || accounts[0]?.email || '';
+    const currentEmail = session?.email || activeUser?.email || accounts[0]?.email || '';
     const matched = accounts.find((a) => a.email.toLowerCase() === currentEmail.toLowerCase());
-    const currentRole = activeUser?.role || matched?.role || 'admin_posyandu';
+    const currentRole: UserRole =
+      session?.role || activeUser?.role || matched?.role || 'admin_posyandu';
     const currentPosyandu =
       currentRole === 'super_admin'
         ? 'Puskesmas Pembina (Semua Unit)'
-        : activeUser?.posyanduNama || activeUser?.posyandu || matched?.posyanduNama || 'Posyandu Unit';
+        : session?.posyanduNama ||
+          activeUser?.posyanduNama ||
+          activeUser?.posyandu ||
+          matched?.posyanduNama ||
+          'Posyandu Unit';
 
-    setUserId(activeUser?.id || matched?.id || '');
+    setUserId(session?.id || activeUser?.id || matched?.id || '');
     setUserEmail(currentEmail);
-    setNama(activeUser?.nama || matched?.nama || 'Admin Posyandu');
-    setNoHp(activeUser?.noHp || matched?.noHp || '');
-    setJabatan(activeUser?.jabatan || matched?.jabatan || `Ketua & Admin ${currentPosyandu}`);
+    setNama(
+      activeUser?.nama ||
+        session?.nama ||
+        matched?.nama ||
+        (currentRole === 'super_admin' ? 'Super Admin Puskesmas' : 'Admin Posyandu')
+    );
+    setNoHp(activeUser?.noHp || session?.noHp || matched?.noHp || '');
+    setJabatan(
+      activeUser?.jabatan ||
+        session?.jabatan ||
+        matched?.jabatan ||
+        (currentRole === 'super_admin'
+          ? 'Super Admin • Puskesmas Pembina'
+          : `Ketua & Admin ${currentPosyandu}`)
+    );
     setPosyanduNama(currentPosyandu);
     setActiveRole(currentRole);
   };
 
   useEffect(() => {
-    const id = requestAnimationFrame(loadAccountData);
+    queueMicrotask(loadAccountData);
 
     if (isSupabaseConfigured && supabase) {
       supabase.auth.getUser().then(({ data }) => {
         if (!data?.user) return;
-        if (data.user.email) setUserEmail(data.user.email);
+        if (data.user.email) setUserEmail((prev) => prev || data.user!.email || '');
         setUserId((prev) => prev || data.user!.id);
         const metaNama = data.user.user_metadata?.nama as string | undefined;
         const metaNoHp = data.user.user_metadata?.no_hp as string | undefined;
@@ -68,11 +124,10 @@ export default function PengaturanAkunPage() {
     window.addEventListener('posyandu_auth_changed', loadAccountData);
     window.addEventListener('posyandu_accounts_updated', loadAccountData);
     return () => {
-      cancelAnimationFrame(id);
       window.removeEventListener('posyandu_auth_changed', loadAccountData);
       window.removeEventListener('posyandu_accounts_updated', loadAccountData);
     };
-  }, []);
+  }, [session?.id]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,6 +180,20 @@ export default function PengaturanAkunPage() {
         });
       }
 
+      setSession((prev) =>
+        prev
+          ? { ...prev, nama: cleanNama, noHp: cleanNoHp, jabatan: cleanJabatan }
+          : {
+              id: userId,
+              email: userEmail,
+              role: activeRole,
+              nama: cleanNama,
+              noHp: cleanNoHp,
+              jabatan: cleanJabatan,
+              posyanduNama: activeRole === 'super_admin' ? undefined : posyanduNama,
+            }
+      );
+
       window.dispatchEvent(new Event('posyandu_profile_updated'));
       window.dispatchEvent(new Event('posyandu_accounts_updated'));
       toast.success('Profil Berhasil Diperbarui!', 'Nama, nomor kontak, dan jabatan Anda telah tersimpan.');
@@ -140,11 +209,7 @@ export default function PengaturanAkunPage() {
   };
 
   return (
-    <div className="flex h-screen bg-[#f8fafc] text-slate-800 antialiased overflow-hidden">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <Header />
-        <main className="p-4 sm:p-6 lg:p-8 max-w-5xl w-full mx-auto space-y-6">
+    <main className="p-4 sm:p-6 lg:p-8 max-w-5xl w-full mx-auto space-y-6 flex-1">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
               <span>Pengaturan Sistem</span>
@@ -273,7 +338,5 @@ export default function PengaturanAkunPage() {
             <PasswordChangeCard />
           </div>
         </main>
-      </div>
-    </div>
   );
 }

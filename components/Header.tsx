@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { UserRole, Balita, IbuHamil, Lansia } from '@/types/posyandu';
 import { PosyanduStore } from '@/lib/supabase';
+import { usePortalSession } from '@/components/PortalShell';
 
 interface HeaderProps {
   currentRole?: UserRole;
@@ -25,30 +26,44 @@ export default function Header({
 }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
-  const [tenantName, setTenantName] = useState('PosyanduGo');
+  const { session, isClientReady } = usePortalSession();
+  const isSuperAdmin = session?.role === 'super_admin' || Boolean(pathname?.startsWith('/super-admin'));
+  const tenantName = session?.posyanduNama || 'PosyanduGo';
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [balitaList, setBalitaList] = useState<Balita[]>([]);
-  const [bumilList, setBumilList] = useState<IbuHamil[]>([]);
-  const [lansiaList, setLansiaList] = useState<Lansia[]>([]);
+  const [balitaList, setBalitaList] = useState<Balita[]>(() =>
+    isClientReady ? PosyanduStore.getBalita() : []
+  );
+  const [bumilList, setBumilList] = useState<IbuHamil[]>(() =>
+    isClientReady ? PosyanduStore.getBumil() : []
+  );
+  const [lansiaList, setLansiaList] = useState<Lansia[]>(() =>
+    isClientReady ? PosyanduStore.getLansia() : []
+  );
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Sync role and load data for interactive search
+  // Sinkronkan daftar sasaran untuk pencarian cepat lintas halaman
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const authUser = PosyanduStore.getActiveUser();
-      setIsSuperAdmin(authUser?.role === 'super_admin');
-      setTenantName(authUser?.posyanduNama || authUser?.posyandu || 'PosyanduGo');
+    const syncSearchData = () => {
       setBalitaList(PosyanduStore.getBalita());
       setBumilList(PosyanduStore.getBumil());
       setLansiaList(PosyanduStore.getLansia());
-    });
-    return () => cancelAnimationFrame(id);
+    };
+    queueMicrotask(syncSearchData);
+    window.addEventListener('posyandu_balita_updated', syncSearchData);
+    window.addEventListener('posyandu_bumil_updated', syncSearchData);
+    window.addEventListener('posyandu_lansia_updated', syncSearchData);
+    window.addEventListener('storage', syncSearchData);
+    return () => {
+      window.removeEventListener('posyandu_balita_updated', syncSearchData);
+      window.removeEventListener('posyandu_bumil_updated', syncSearchData);
+      window.removeEventListener('posyandu_lansia_updated', syncSearchData);
+      window.removeEventListener('storage', syncSearchData);
+    };
   }, []);
 
-  const hideSearchBar = isSuperAdmin || (pathname ? pathname.startsWith('/super-admin') : false);
+  const hideSearchBar = isSuperAdmin;
 
   // Listen to outside click to close search dropdown
   useEffect(() => {
@@ -118,7 +133,7 @@ export default function Header({
   };
 
   return (
-    <header className="h-[72px] shrink-0 bg-white/95 border-b border-[#fce1e4] px-4 sm:px-8 flex items-center justify-between lg:justify-end sticky top-0 z-30 backdrop-blur-md">
+    <header className="h-[72px] shrink-0 bg-white/95 border-b border-[#fce1e4] px-4 sm:px-8 flex items-center justify-between lg:justify-end sticky top-0 z-30 backdrop-blur-md no-print print:hidden">
       {/* Mobile Hamburger Menu Toggle (Visible on screens < lg) */}
       <div className="flex items-center gap-2.5 lg:hidden">
         <button

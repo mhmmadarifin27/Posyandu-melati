@@ -3,12 +3,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Sparkles, FileSpreadsheet, Calendar, Play } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import AddWeighingModal from '@/components/AddWeighingModal';
 import KMSLegendCard from '@/components/KMSLegendCard';
 import DashboardKpiGrid from '@/components/dashboard/DashboardKpiGrid';
 import DashboardAlertsPanel from '@/components/dashboard/DashboardAlertsPanel';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
 import { getCurrentPeriod } from '@/lib/utils';
 import type { Balita, PemeriksaanBalita, IbuHamil, UserRole } from '@/types/posyandu';
@@ -29,13 +28,26 @@ const MONTH_NAMES = [
 ];
 
 export default function DashboardPage() {
+  const { session, isClientReady } = usePortalSession();
   const initialPeriod = getCurrentPeriod();
-  const [currentRole, setCurrentRole] = useState<UserRole>('admin_posyandu');
-  const [tenantName, setTenantName] = useState('Posyandu');
+  const initialScope =
+    session?.posyanduNama ||
+    (isClientReady ? PosyanduStore.resolveActivePosyanduFilter() ?? undefined : undefined);
 
-  const [balitaList, setBalitaList] = useState<Balita[]>([]);
-  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>([]);
-  const [bumilList, setBumilList] = useState<IbuHamil[]>([]);
+  const [currentRole] = useState<UserRole>(session?.role || 'admin_posyandu');
+  const [tenantName, setTenantName] = useState(
+    () => session?.posyanduNama || (isClientReady ? PosyanduStore.getActivePosyanduName() : 'Posyandu')
+  );
+
+  const [balitaList, setBalitaList] = useState<Balita[]>(() =>
+    isClientReady ? PosyanduStore.getBalita(initialScope) : []
+  );
+  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaan(initialScope) : []
+  );
+  const [bumilList, setBumilList] = useState<IbuHamil[]>(() =>
+    isClientReady ? PosyanduStore.getBumil(initialScope) : []
+  );
   const [isWeighingModalOpen, setIsWeighingModalOpen] = useState(false);
 
   const [selectedMonth, setSelectedMonth] = useState<number>(initialPeriod.month);
@@ -52,11 +64,11 @@ export default function DashboardPage() {
     let active = true;
     if (typeof window !== 'undefined') {
       const user = PosyanduStore.getActiveUser();
-      if (user?.role === 'super_admin') {
+      if (user?.role === 'super_admin' || session?.role === 'super_admin') {
         window.location.replace('/super-admin/dashboard');
         return;
       }
-      const name = PosyanduStore.getActivePosyanduName();
+      const name = session?.posyanduNama || PosyanduStore.getActivePosyanduName();
       queueMicrotask(() => {
         if (!active) return;
         setTenantName(name);
@@ -69,14 +81,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [loadData]);
-
-  const handleRoleSwitch = (newRole: UserRole) => {
-    setCurrentRole(newRole);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('posyandu_active_role', newRole);
-    }
-  };
+  }, [loadData, session?.role, session?.posyanduNama]);
 
   const targetMonthStr = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
 
@@ -111,18 +116,8 @@ export default function DashboardPage() {
   const yearOptions = Array.from(new Set([initialPeriod.year - 1, initialPeriod.year, initialPeriod.year + 1]));
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900 font-sans selection:bg-[#fce1e4] selection:text-[#80000f]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header
-          currentRole={currentRole}
-          onRoleChange={handleRoleSwitch}
-          onOpenWeighing={() => setIsWeighingModalOpen(true)}
-          urgentCount={urgentBalita.length + bumilKEKList.length}
-        />
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+    <>
+      <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
           {/* Top Page Header */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1">
             <div>
@@ -294,7 +289,6 @@ export default function DashboardPage() {
 
           <KMSLegendCard />
         </main>
-      </div>
 
       <AddWeighingModal
         isOpen={isWeighingModalOpen}
@@ -302,6 +296,6 @@ export default function DashboardPage() {
         balitaList={balitaList}
         onSuccess={() => loadData(tenantName)}
       />
-    </div>
+    </>
   );
 }

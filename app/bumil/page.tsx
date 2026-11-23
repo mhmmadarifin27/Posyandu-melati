@@ -11,13 +11,12 @@ import {
   CalendarCheck,
   Users,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import { AddBumilModal, EditBumilModal } from '@/components/bumil/BumilModals';
 import { AddBusuiModal, EditBusuiModal } from '@/components/bumil/BusuiModals';
 import { BumilTable, BusuiTable } from '@/components/bumil/BumilBusuiTables';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
-import type { IbuHamil, IbuMenyusui, UserRole } from '@/types/posyandu';
+import type { IbuHamil, IbuMenyusui } from '@/types/posyandu';
 import { toast } from '@/components/ui/custom-toast';
 import { getCurrentPeriod, sanitizeText } from '@/lib/utils';
 
@@ -50,16 +49,22 @@ function buildMonthOptions() {
 }
 
 export default function IbuPage() {
+  const { session, isClientReady } = usePortalSession();
   const monthOptions = useMemo(() => buildMonthOptions(), []);
-  const [currentRole, setCurrentRole] = useState<UserRole>('admin_posyandu');
-  const [posyanduName, setPosyanduName] = useState<string>('Posyandu');
+  const [posyanduName, setPosyanduName] = useState<string>(
+    () => session?.posyanduNama || (isClientReady ? PosyanduStore.getActivePosyanduName() : 'Posyandu')
+  );
   const [activeTab, setActiveTab] = useState<'bumil' | 'busui'>('bumil');
   const [viewMode, setViewMode] = useState<'sesi_bulan_ini' | 'master_tersimpan'>('sesi_bulan_ini');
   const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentPeriod().monthKey);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  const [bumilList, setBumilList] = useState<IbuHamil[]>([]);
-  const [busuiList, setBusuiList] = useState<IbuMenyusui[]>([]);
+  const [bumilList, setBumilList] = useState<IbuHamil[]>(() =>
+    isClientReady ? PosyanduStore.getBumil() : []
+  );
+  const [busuiList, setBusuiList] = useState<IbuMenyusui[]>(() =>
+    isClientReady ? PosyanduStore.getBusui() : []
+  );
 
   const [isAddBumilOpen, setIsAddBumilOpen] = useState<boolean>(false);
   const [isAddBusuiOpen, setIsAddBusuiOpen] = useState<boolean>(false);
@@ -67,11 +72,10 @@ export default function IbuPage() {
   const [editingBusui, setEditingBusui] = useState<IbuMenyusui | null>(null);
 
   const loadData = useCallback(() => {
-    setPosyanduName(PosyanduStore.getActivePosyanduName());
-    setCurrentRole(PosyanduStore.getActiveRole());
+    setPosyanduName(session?.posyanduNama || PosyanduStore.getActivePosyanduName());
     setBumilList(PosyanduStore.getBumil());
     setBusuiList(PosyanduStore.getBusui());
-  }, []);
+  }, [session?.posyanduNama]);
 
   useEffect(() => {
     let active = true;
@@ -184,13 +188,8 @@ export default function IbuPage() {
   const activeMonthLabel = monthOptions.find((m) => m.value === selectedMonth)?.label || selectedMonth;
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header currentRole={currentRole} onRoleChange={setCurrentRole} />
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto">
+    <>
+      <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto">
           {/* Header Action */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
@@ -402,7 +401,6 @@ export default function IbuPage() {
             />
           )}
         </main>
-      </div>
 
       <AddBumilModal
         key={`add-bumil-${isAddBumilOpen}`}
@@ -435,6 +433,6 @@ export default function IbuPage() {
         onClose={() => setEditingBusui(null)}
         onSubmit={handleUpdateBusui}
       />
-    </div>
+    </>
   );
 }

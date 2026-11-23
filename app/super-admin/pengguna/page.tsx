@@ -12,18 +12,26 @@ import {
   Mail,
   Lock,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import Breadcrumbs from '@/components/Breadcrumbs';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
 import { sanitizeText } from '@/lib/utils';
 import type { UserProfile, PosyanduTenant } from '@/types/posyandu';
 import { toast } from '@/components/ui/custom-toast';
 
 export default function SuperAdminPenggunaPage() {
-  const [accounts, setAccounts] = useState<UserProfile[]>([]);
-  const [tenants, setTenants] = useState<PosyanduTenant[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const { isClientReady } = usePortalSession();
+  const [accounts, setAccounts] = useState<UserProfile[]>(() =>
+    isClientReady ? PosyanduStore.getAccounts() : []
+  );
+  const [tenants, setTenants] = useState<PosyanduTenant[]>(() =>
+    isClientReady ? PosyanduStore.getPosyanduList() : []
+  );
+  const [searchQuery, setSearchQuery] = useState(() => {
+    if (!isClientReady || typeof window === 'undefined') return '';
+    const params = new URLSearchParams(window.location.search);
+    return params.get('posyandu') || params.get('search') || '';
+  });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<UserProfile | null>(null);
 
@@ -40,17 +48,21 @@ export default function SuperAdminPenggunaPage() {
   };
 
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
       loadData();
       const params = new URLSearchParams(window.location.search);
       const q = params.get('posyandu') || params.get('search');
       if (q) setSearchQuery(q);
     });
-    PosyanduStore.syncFromSupabase().then(loadData);
+    PosyanduStore.syncFromSupabase().then(() => {
+      if (active) loadData();
+    });
     window.addEventListener('posyandu_accounts_updated', loadData);
     window.addEventListener('posyandu_tenants_updated', loadData);
     return () => {
-      cancelAnimationFrame(id);
+      active = false;
       window.removeEventListener('posyandu_accounts_updated', loadData);
       window.removeEventListener('posyandu_tenants_updated', loadData);
     };
@@ -120,11 +132,8 @@ export default function SuperAdminPenggunaPage() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900 font-sans selection:bg-[#fce1e4] selection:text-[#80000f]">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header />
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+    <>
+      <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
           <Breadcrumbs
             items={[
               { label: 'Dashboard', href: '/super-admin/dashboard' },
@@ -289,7 +298,6 @@ export default function SuperAdminPenggunaPage() {
             </div>
           </div>
         </main>
-      </div>
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
@@ -414,6 +422,6 @@ export default function SuperAdminPenggunaPage() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

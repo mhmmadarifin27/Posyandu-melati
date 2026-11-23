@@ -2,14 +2,13 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Baby, Plus, Scale, Search, Calendar, Clock, Users } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import AddWeighingModal from '@/components/AddWeighingModal';
 import KMSLegendCard from '@/components/KMSLegendCard';
 import { AddBalitaModal, EditBalitaModal } from '@/components/balita/BalitaModals';
 import { BalitaMonthlySessionTable, BalitaMasterTable } from '@/components/balita/BalitaTables';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
-import type { Balita, PemeriksaanBalita, UserRole } from '@/types/posyandu';
+import type { Balita, PemeriksaanBalita } from '@/types/posyandu';
 import { toast } from '@/components/ui/custom-toast';
 import { getCurrentPeriod, sanitizeText } from '@/lib/utils';
 
@@ -29,28 +28,33 @@ const MONTH_NAMES = [
 ];
 
 export default function BalitaPage() {
+  const { session, isClientReady } = usePortalSession();
   const initialPeriod = getCurrentPeriod();
-  const [currentRole, setCurrentRole] = useState<UserRole>('admin_posyandu');
-  const [posyanduName, setPosyanduName] = useState<string>('Posyandu');
+  const [posyanduName, setPosyanduName] = useState<string>(
+    () => session?.posyanduNama || (isClientReady ? PosyanduStore.getActivePosyanduName() : 'Posyandu')
+  );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<'sesi_bulan_ini' | 'semua_tersimpan'>('sesi_bulan_ini');
   const [selectedMonth, setSelectedMonth] = useState<number>(initialPeriod.month);
   const [selectedYear, setSelectedYear] = useState<number>(initialPeriod.year);
   const [kehadiranFilter, setKehadiranFilter] = useState<'semua' | 'sudah' | 'belum'>('semua');
 
-  const [balitaList, setBalitaList] = useState<Balita[]>([]);
-  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>([]);
+  const [balitaList, setBalitaList] = useState<Balita[]>(() =>
+    isClientReady ? PosyanduStore.getBalita() : []
+  );
+  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaan() : []
+  );
   const [isWeighingOpen, setIsWeighingOpen] = useState<boolean>(false);
   const [activeBalitaId, setActiveBalitaId] = useState<string>('');
   const [isAddBalitaOpen, setIsAddBalitaOpen] = useState<boolean>(false);
   const [editBalita, setEditBalita] = useState<Balita | null>(null);
 
   const loadData = useCallback(() => {
-    setPosyanduName(PosyanduStore.getActivePosyanduName());
-    setCurrentRole(PosyanduStore.getActiveRole());
+    setPosyanduName(session?.posyanduNama || PosyanduStore.getActivePosyanduName());
     setBalitaList(PosyanduStore.getBalita());
     setPemeriksaanList(PosyanduStore.getPemeriksaan());
-  }, []);
+  }, [session?.posyanduNama]);
 
   useEffect(() => {
     let active = true;
@@ -138,13 +142,8 @@ export default function BalitaPage() {
   const yearOptions = Array.from(new Set([initialPeriod.year - 1, initialPeriod.year, initialPeriod.year + 1]));
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header currentRole={currentRole} onRoleChange={setCurrentRole} />
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+    <>
+      <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
           {/* Header Action Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
@@ -349,7 +348,6 @@ export default function BalitaPage() {
 
           <KMSLegendCard />
         </main>
-      </div>
 
       <AddBalitaModal
         key={isAddBalitaOpen ? 'open' : 'closed'}
@@ -379,6 +377,6 @@ export default function BalitaPage() {
         selectedBalitaId={activeBalitaId}
         onSuccess={loadData}
       />
-    </div>
+    </>
   );
 }

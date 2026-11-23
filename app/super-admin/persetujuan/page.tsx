@@ -19,21 +19,25 @@ import {
   Sparkles,
   ArrowRight,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import Breadcrumbs from '@/components/Breadcrumbs';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
 import { PosyanduRegistrationRequest } from '@/types/posyandu';
 import { toast } from '@/components/ui/custom-toast';
 
 export default function SuperAdminPersetujuanPage() {
-  const [registrations, setRegistrations] = useState<PosyanduRegistrationRequest[]>([]);
+  const { isClientReady } = usePortalSession();
+  const [registrations, setRegistrations] = useState<PosyanduRegistrationRequest[]>(() =>
+    isClientReady ? PosyanduStore.getRegistrations() : []
+  );
+  const [isDataLoaded, setIsDataLoaded] = useState<boolean>(isClientReady);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [isSyncing, setIsSyncing] = useState(false);
 
   const loadData = () => {
     setRegistrations(PosyanduStore.getRegistrations());
+    setIsDataLoaded(true);
   };
 
   const handleSyncCloud = async (showNotification = false) => {
@@ -168,13 +172,7 @@ _Super Admin Puskesmas Pembina_`;
   });
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900 font-sans selection:bg-[#fce1e4] selection:text-[#80000f]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header />
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+    <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
           {/* Breadcrumb & Lokasi Navigasi */}
           <Breadcrumbs
             items={[
@@ -304,7 +302,16 @@ _Super Admin Puskesmas Pembina_`;
           </div>
 
           {/* Registration Queue Cards */}
-          {filteredRegistrations.length === 0 ? (
+          {!isDataLoaded ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {[0, 1].map((i) => (
+                <div
+                  key={i}
+                  className="h-64 rounded-3xl bg-white border border-slate-200/70 animate-pulse"
+                />
+              ))}
+            </div>
+          ) : filteredRegistrations.length === 0 ? (
             <div className="p-12 rounded-3xl bg-white border border-slate-200 text-center space-y-3">
               <div className="w-14 h-14 rounded-2xl bg-[#fff0f2] text-[#80000f] flex items-center justify-center mx-auto font-bold text-2xl">
                 📬
@@ -444,8 +451,6 @@ _Super Admin Puskesmas Pembina_`;
             </div>
           )}
         </main>
-      </div>
-    </div>
   );
 }
 

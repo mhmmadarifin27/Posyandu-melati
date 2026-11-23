@@ -11,11 +11,10 @@ import {
   ArrowLeft,
   Settings,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import ExportReportModal from '@/components/ExportReportModal';
 import CustomKopModal from '@/components/laporan/CustomKopModal';
 import LaporanPrintDocument from '@/components/laporan/LaporanPrintDocument';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
 import type {
   Balita,
@@ -44,17 +43,34 @@ const MONTH_NAMES = [
 ];
 
 export default function LaporanPage() {
+  const { session, isClientReady } = usePortalSession();
   const initialPeriod = getCurrentPeriod();
-  const [currentRole, setCurrentRole] = useState<UserRole>('admin_posyandu');
-  const [balitaList, setBalitaList] = useState<Balita[]>([]);
-  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>([]);
-  const [bumilList, setBumilList] = useState<IbuHamil[]>([]);
-  const [lansiaList, setLansiaList] = useState<Lansia[]>([]);
+  const initialScope = isClientReady
+    ? PosyanduStore.resolveActivePosyanduFilter() ?? undefined
+    : session?.posyanduNama;
+  const initialDisplayName =
+    initialScope ||
+    session?.posyanduNama ||
+    (isClientReady ? PosyanduStore.getActivePosyanduName() : 'Posyandu');
+
+  const [currentRole, setCurrentRole] = useState<UserRole>(session?.role || 'admin_posyandu');
+  const [balitaList, setBalitaList] = useState<Balita[]>(() =>
+    isClientReady ? PosyanduStore.getBalita(initialScope) : []
+  );
+  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaan(initialScope) : []
+  );
+  const [bumilList, setBumilList] = useState<IbuHamil[]>(() =>
+    isClientReady ? PosyanduStore.getBumil(initialScope) : []
+  );
+  const [lansiaList, setLansiaList] = useState<Lansia[]>(() =>
+    isClientReady ? PosyanduStore.getLansia(initialScope) : []
+  );
   const [isExportOpen, setIsExportOpen] = useState<boolean>(false);
-  const [activeTenantName, setActiveTenantName] = useState<string>('Posyandu');
+  const [activeTenantName, setActiveTenantName] = useState<string>(initialDisplayName);
 
   const [kopConfig, setKopConfig] = useState<PosyanduKopConfig>(() =>
-    PosyanduStore.getKopConfig('Posyandu')
+    PosyanduStore.getKopConfig(initialDisplayName)
   );
   const [isCustomKopOpen, setIsCustomKopOpen] = useState(false);
   const [kopForm, setKopForm] = useState<PosyanduKopConfig>(kopConfig);
@@ -206,17 +222,8 @@ export default function LaporanPage() {
   const yearOptions = Array.from(new Set([initialPeriod.year - 1, initialPeriod.year, initialPeriod.year + 1]));
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] print:bg-white print:min-h-0 print:block">
-      <div className="no-print print:hidden">
-        <Sidebar />
-      </div>
-
-      <div className="flex-1 flex flex-col min-w-0 print:w-full print:block">
-        <div className="no-print print:hidden">
-          <Header />
-        </div>
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full print:p-0 print:m-0 print:max-w-none print:w-full print:space-y-0 print:overflow-visible">
+    <>
+      <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full print:p-0 print:m-0 print:max-w-none print:w-full print:space-y-0 print:overflow-visible">
           {!hasAccess ? (
             <div className="p-8 sm:p-12 rounded-3xl bg-white border-2 border-[#fce1e4] shadow-sm text-center max-w-xl mx-auto my-12 space-y-5">
               <div className="w-16 h-16 rounded-2xl bg-[#fff5f6] border border-[#fce1e4] text-[#80000f] flex items-center justify-center mx-auto shadow-xs">
@@ -370,7 +377,6 @@ export default function LaporanPage() {
             </>
           )}
         </main>
-      </div>
 
       <CustomKopModal
         isOpen={isCustomKopOpen}
@@ -394,6 +400,6 @@ export default function LaporanPage() {
         selectedYear={selectedYear}
         posyanduName={activeTenantName}
       />
-    </div>
+    </>
   );
 }

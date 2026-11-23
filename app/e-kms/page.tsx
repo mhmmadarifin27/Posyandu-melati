@@ -6,34 +6,40 @@ import Link from 'next/link';
 import {
   LineChart as ChartIcon,
   Baby,
-  Calendar,
   Scale,
   Sparkles,
-  ShieldAlert,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-  ChevronDown,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import KMSChart from '@/components/KMSChart';
 import AddWeighingModal from '@/components/AddWeighingModal';
 import KMSLegendCard from '@/components/KMSLegendCard';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
-import { Balita, PemeriksaanBalita, UserRole, KMS_STATUS_INFO } from '@/types/posyandu';
+import { Balita, PemeriksaanBalita, KMS_STATUS_INFO } from '@/types/posyandu';
 
 function EKMSContent() {
+  const { session, isClientReady } = usePortalSession();
   const searchParams = useSearchParams();
-  const urlId = searchParams.get('id');
+  const urlId = searchParams.get('id') || searchParams.get('balitaId');
 
-  const [currentRole, setCurrentRole] = useState<UserRole>('bidan');
-  const [balitaList, setBalitaList] = useState<Balita[]>([]);
-  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>([]);
-  const [selectedChildId, setSelectedChildId] = useState<string>('');
+  const [posyanduName, setPosyanduName] = useState<string>(
+    () => session?.posyanduNama || (isClientReady ? PosyanduStore.getActivePosyanduName() : 'Posyandu')
+  );
+  const [balitaList, setBalitaList] = useState<Balita[]>(() =>
+    isClientReady ? PosyanduStore.getBalita() : []
+  );
+  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaan() : []
+  );
+  const [selectedChildId, setSelectedChildId] = useState<string>(() => {
+    if (!isClientReady) return '';
+    const initialList = PosyanduStore.getBalita();
+    if (urlId && initialList.some((b) => b.id === urlId)) return urlId;
+    return initialList[0]?.id || '';
+  });
   const [isWeighingOpen, setIsWeighingOpen] = useState<boolean>(false);
 
   const loadData = () => {
+    setPosyanduName(session?.posyanduNama || PosyanduStore.getActivePosyanduName());
     const bList = PosyanduStore.getBalita();
     const pList = PosyanduStore.getPemeriksaan();
     setBalitaList(bList);
@@ -68,13 +74,8 @@ function EKMSContent() {
   const kmsDetail = lastPeriksa ? KMS_STATUS_INFO[lastPeriksa.statusKMS] : null;
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header currentRole={currentRole} onRoleChange={setCurrentRole} />
-
-        <main className="p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+    <>
+      <main className="p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
           {/* Header Action */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -87,7 +88,7 @@ function EKMSContent() {
                     E-KMS (Kartu Menuju Sehat Digital)
                   </h1>
                   <p className="text-xs text-slate-500 mt-0.5 font-medium">
-                    {PosyanduStore.getActivePosyanduName()} &bull; Kurva pertumbuhan antropometri WHO BB/U terintegrasi deteksi Weight Faltering (2T)
+                    {posyanduName} &bull; Kurva pertumbuhan antropometri WHO BB/U terintegrasi deteksi Weight Faltering (2T)
                   </p>
                 </div>
               </div>
@@ -137,7 +138,7 @@ function EKMSContent() {
                         <span>&bull;</span>
                         <span>Ibu: {activeChild.namaIbu}</span>
                         <span>&bull;</span>
-                        <span>{activeChild.posyandu || PosyanduStore.getActivePosyanduName()}</span>
+                        <span>{activeChild.posyandu || posyanduName}</span>
                         <span>&bull;</span>
                         <span>Desil Ekonomi: {activeChild.desilEkonomi} (DTKS)</span>
                       </div>
@@ -286,7 +287,6 @@ function EKMSContent() {
             </>
           )}
         </main>
-      </div>
 
       <AddWeighingModal
         isOpen={isWeighingOpen}
@@ -295,13 +295,20 @@ function EKMSContent() {
         selectedBalitaId={activeChild?.id}
         onSuccess={loadData}
       />
-    </div>
+    </>
   );
 }
 
 export default function EKMSPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-slate-500 font-bold">Memuat modul E-KMS...</div>}>
+    <Suspense
+      fallback={
+        <main className="p-6 lg:p-8 space-y-6 flex-1 max-w-[1600px] mx-auto w-full">
+          <div className="h-24 rounded-3xl bg-white border border-slate-200/70 animate-pulse" />
+          <div className="h-72 rounded-3xl bg-white border border-slate-200/70 animate-pulse" />
+        </main>
+      }
+    >
       <EKMSContent />
     </Suspense>
   );

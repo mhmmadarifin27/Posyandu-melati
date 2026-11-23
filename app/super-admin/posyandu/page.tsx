@@ -18,36 +18,47 @@ import {
   ArrowRight,
   ClipboardCheck,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import Breadcrumbs from '@/components/Breadcrumbs';
+import { usePortalSession } from '@/components/PortalShell';
 import PosyanduFormModal from '@/components/super-admin/PosyanduFormModal';
 import { PosyanduStore } from '@/lib/supabase';
 import { PosyanduTenant, PosyanduRegistrationRequest } from '@/types/posyandu';
 import { toast } from '@/components/ui/custom-toast';
 
+function computeTenantStats(tenantList: PosyanduTenant[]) {
+  const stats: Record<string, { balita: number; bumil: number; lansia: number }> = {};
+  tenantList.forEach((t) => {
+    stats[t.nama] = {
+      balita: PosyanduStore.getBalita(t.nama).length,
+      bumil: PosyanduStore.getBumil(t.nama).length,
+      lansia: PosyanduStore.getLansia(t.nama).length,
+    };
+  });
+  return stats;
+}
+
 export default function SuperAdminPosyanduPage() {
-  const [tenants, setTenants] = useState<PosyanduTenant[]>([]);
-  const [registrations, setRegistrations] = useState<PosyanduRegistrationRequest[]>([]);
+  const { isClientReady } = usePortalSession();
+  const [tenants, setTenants] = useState<PosyanduTenant[]>(() =>
+    isClientReady ? PosyanduStore.getPosyanduList() : []
+  );
+  const [registrations, setRegistrations] = useState<PosyanduRegistrationRequest[]>(() =>
+    isClientReady ? PosyanduStore.getRegistrations() : []
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTenant, setEditingTenant] = useState<PosyanduTenant | null>(null);
-  const [tenantStats, setTenantStats] = useState<Record<string, { balita: number; bumil: number; lansia: number }>>({});
+  const [tenantStats, setTenantStats] = useState<Record<string, { balita: number; bumil: number; lansia: number }>>(() =>
+    isClientReady ? computeTenantStats(PosyanduStore.getPosyanduList()) : {}
+  );
+  const [isDataLoaded, setIsDataLoaded] = useState<boolean>(isClientReady);
 
   const refreshData = () => {
     const tenantList = PosyanduStore.getPosyanduList();
     setTenants(tenantList);
     setRegistrations(PosyanduStore.getRegistrations());
-
-    const stats: Record<string, { balita: number; bumil: number; lansia: number }> = {};
-    tenantList.forEach((t) => {
-      stats[t.nama] = {
-        balita: PosyanduStore.getBalita(t.nama).length,
-        bumil: PosyanduStore.getBumil(t.nama).length,
-        lansia: PosyanduStore.getLansia(t.nama).length,
-      };
-    });
-    setTenantStats(stats);
+    setTenantStats(computeTenantStats(tenantList));
+    setIsDataLoaded(true);
   };
 
   useEffect(() => {
@@ -119,13 +130,8 @@ export default function SuperAdminPosyanduPage() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900 font-sans selection:bg-[#fce1e4] selection:text-[#80000f]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header />
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+    <>
+      <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
           <Breadcrumbs
             items={[
               { label: 'Dashboard', href: '/super-admin/dashboard' },
@@ -219,7 +225,16 @@ export default function SuperAdminPosyanduPage() {
           </div>
 
           {/* Grid Unit Posyandu */}
-          {filteredTenants.length === 0 ? (
+          {!isDataLoaded ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-72 rounded-3xl bg-white border border-slate-200/70 animate-pulse"
+                />
+              ))}
+            </div>
+          ) : filteredTenants.length === 0 ? (
             <div className="p-12 rounded-3xl bg-white border border-slate-200 text-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-[#fff0f2] text-[#80000f] flex items-center justify-center mx-auto font-bold">
                 <Building2 className="w-6 h-6" />
@@ -356,7 +371,6 @@ export default function SuperAdminPosyanduPage() {
             </div>
           )}
         </main>
-      </div>
 
       <PosyanduFormModal
         key={editingTenant ? editingTenant.id : `new-${isModalOpen}`}
@@ -369,6 +383,6 @@ export default function SuperAdminPosyanduPage() {
         }}
         onSave={handleSaveTenant}
       />
-    </div>
+    </>
   );
 }

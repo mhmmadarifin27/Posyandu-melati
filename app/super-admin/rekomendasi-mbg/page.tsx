@@ -15,9 +15,8 @@ import {
   Info,
   CheckCircle2,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import Breadcrumbs from '@/components/Breadcrumbs';
+import { usePortalSession } from '@/components/PortalShell';
 import SAWCalculationModal from '@/components/mbg/SAWCalculationModal';
 import { PosyanduStore } from '@/lib/supabase';
 import {
@@ -36,20 +35,38 @@ import { buildSAWCandidates, buildSAWRecommendations, KRITERIA_MBG } from '@/lib
 function SuperAdminSAWContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isClientReady } = usePortalSession();
   const posyanduParam = searchParams.get('posyandu') || 'all';
+  const initialFilterArg = posyanduParam === 'all' ? undefined : posyanduParam;
 
-  const [tenants, setTenants] = useState<PosyanduTenant[]>([]);
+  const [tenants, setTenants] = useState<PosyanduTenant[]>(() =>
+    isClientReady ? PosyanduStore.getPosyanduList() : []
+  );
   const selectedPosyandu = posyanduParam;
   const [filterSasaran, setFilterSasaran] = useState<'Semua' | 'Balita' | 'Bumil' | 'Busui' | 'Lansia'>('Semua');
   const [kuotaPorsi, setKuotaPorsi] = useState<number>(15);
 
-  const [balitaList, setBalitaList] = useState<Balita[]>([]);
-  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>([]);
-  const [bumilList, setBumilList] = useState<IbuHamil[]>([]);
-  const [busuiList, setBusuiList] = useState<IbuMenyusui[]>([]);
-  const [lansiaList, setLansiaList] = useState<Lansia[]>([]);
-  const [pemeriksaanLansia, setPemeriksaanLansia] = useState<PemeriksaanLansia[]>([]);
-  const [menuList, setMenuList] = useState<MenuMBG[]>([]);
+  const [balitaList, setBalitaList] = useState<Balita[]>(() =>
+    isClientReady ? PosyanduStore.getBalita(initialFilterArg) : []
+  );
+  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaan(initialFilterArg) : []
+  );
+  const [bumilList, setBumilList] = useState<IbuHamil[]>(() =>
+    isClientReady ? PosyanduStore.getBumil(initialFilterArg) : []
+  );
+  const [busuiList, setBusuiList] = useState<IbuMenyusui[]>(() =>
+    isClientReady ? PosyanduStore.getBusui(initialFilterArg) : []
+  );
+  const [lansiaList, setLansiaList] = useState<Lansia[]>(() =>
+    isClientReady ? PosyanduStore.getLansia(initialFilterArg) : []
+  );
+  const [pemeriksaanLansia, setPemeriksaanLansia] = useState<PemeriksaanLansia[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaanLansia(initialFilterArg) : []
+  );
+  const [menuList, setMenuList] = useState<MenuMBG[]>(() =>
+    isClientReady ? PosyanduStore.getMenuMBG() : []
+  );
 
   const [isCalcModalOpen, setIsCalcModalOpen] = useState<boolean>(false);
   const [stepDetail, setStepDetail] = useState<SAWStepDetail | null>(null);
@@ -111,13 +128,8 @@ function SuperAdminSAWContent() {
     selectedPosyandu === 'all' ? 'Seluruh Posyandu Se-Kecamatan' : selectedPosyandu;
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900 font-sans selection:bg-[#fce1e4] selection:text-[#80000f]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header />
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+    <>
+      <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
           {/* Breadcrumb & Lokasi Navigasi */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <Breadcrumbs
@@ -412,7 +424,6 @@ function SuperAdminSAWContent() {
             </div>
           </div>
         </main>
-      </div>
 
       <SAWCalculationModal
         isOpen={isCalcModalOpen}
@@ -420,7 +431,7 @@ function SuperAdminSAWContent() {
         stepDetail={stepDetail}
         subtitle={`Posyandu: ${activePosyanduLabel}`}
       />
-    </div>
+    </>
   );
 }
 
@@ -428,12 +439,10 @@ export default function SuperAdminSAWPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center">
-          <div className="p-6 rounded-2xl bg-white border border-[#fce1e4] text-[#80000f] font-bold text-sm shadow-sm flex items-center gap-2">
-            <Sparkles className="w-5 h-5 animate-spin" />
-            <span>Memuat Kalkulasi SAW Super Admin...</span>
-          </div>
-        </div>
+        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 max-w-[1600px] mx-auto w-full">
+          <div className="h-44 rounded-3xl bg-white border border-slate-200/70 animate-pulse" />
+          <div className="h-64 rounded-3xl bg-white border border-slate-200/70 animate-pulse" />
+        </main>
       }
     >
       <SuperAdminSAWContent />

@@ -10,13 +10,12 @@ import {
   CalendarCheck,
   Droplet,
 } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import AddLansiaModal from '@/components/AddLansiaModal';
 import LansiaTable from '@/components/lansia/LansiaTable';
 import { AddLansiaRegisterModal, EditLansiaModal } from '@/components/lansia/LansiaModals';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
-import type { Lansia, PemeriksaanLansia, UserRole } from '@/types/posyandu';
+import type { Lansia, PemeriksaanLansia } from '@/types/posyandu';
 import { toast } from '@/components/ui/custom-toast';
 import { getCurrentPeriod, sanitizeText } from '@/lib/utils';
 
@@ -49,14 +48,20 @@ function buildMonthOptions() {
 }
 
 export default function LansiaPage() {
+  const { session, isClientReady } = usePortalSession();
   const monthOptions = useMemo(() => buildMonthOptions(), []);
-  const [currentRole, setCurrentRole] = useState<UserRole>('admin_posyandu');
-  const [posyanduName, setPosyanduName] = useState<string>('Posyandu');
+  const [posyanduName, setPosyanduName] = useState<string>(
+    () => session?.posyanduNama || (isClientReady ? PosyanduStore.getActivePosyanduName() : 'Posyandu')
+  );
   const [viewMode, setViewMode] = useState<'sesi_bulan_ini' | 'master_tersimpan'>('sesi_bulan_ini');
   const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentPeriod().monthKey);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [lansiaList, setLansiaList] = useState<Lansia[]>([]);
-  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanLansia[]>([]);
+  const [lansiaList, setLansiaList] = useState<Lansia[]>(() =>
+    isClientReady ? PosyanduStore.getLansia() : []
+  );
+  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanLansia[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaanLansia() : []
+  );
 
   const [isCheckupOpen, setIsCheckupOpen] = useState(false);
   const [activeLansiaId, setActiveLansiaId] = useState('');
@@ -64,11 +69,10 @@ export default function LansiaPage() {
   const [editingLansia, setEditingLansia] = useState<Lansia | null>(null);
 
   const loadData = useCallback(() => {
-    setPosyanduName(PosyanduStore.getActivePosyanduName());
-    setCurrentRole(PosyanduStore.getActiveRole());
+    setPosyanduName(session?.posyanduNama || PosyanduStore.getActivePosyanduName());
     setLansiaList(PosyanduStore.getLansia());
     setPemeriksaanList(PosyanduStore.getPemeriksaanLansia());
-  }, []);
+  }, [session?.posyanduNama]);
 
   useEffect(() => {
     let active = true;
@@ -153,13 +157,8 @@ export default function LansiaPage() {
     monthOptions.find((m) => m.value === selectedMonth)?.label || selectedMonth;
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header currentRole={currentRole} onRoleChange={setCurrentRole} />
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto">
+    <>
+      <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto">
           {/* Header Action */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
@@ -336,7 +335,6 @@ export default function LansiaPage() {
             onDelete={handleDeleteLansia}
           />
         </main>
-      </div>
 
       <AddLansiaRegisterModal
         key={isAddLansiaOpen ? 'open' : 'closed'}
@@ -366,6 +364,6 @@ export default function LansiaPage() {
         selectedLansiaId={activeLansiaId}
         onSuccess={loadData}
       />
-    </div>
+    </>
   );
 }

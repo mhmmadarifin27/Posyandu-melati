@@ -3,9 +3,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { Sparkles, Calculator, Info, ArrowRight } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
 import SAWCalculationModal from '@/components/mbg/SAWCalculationModal';
+import { usePortalSession } from '@/components/PortalShell';
 import { PosyanduStore } from '@/lib/supabase';
 import {
   Balita,
@@ -16,59 +15,69 @@ import {
   PemeriksaanLansia,
   MenuMBG,
   SAWStepDetail,
-  UserRole,
 } from '@/types/posyandu';
 import { buildSAWCandidates, buildSAWRecommendations, KRITERIA_MBG } from '@/lib/mcdm-engine';
 
 export default function RekomendasiMBGPage() {
-  const [currentRole, setCurrentRole] = useState<UserRole>('admin_posyandu');
+  const { session, isClientReady } = usePortalSession();
+  const initialFilter = isClientReady
+    ? PosyanduStore.resolveActivePosyanduFilter() ?? undefined
+    : session?.posyanduNama;
+
   const [filterSasaran, setFilterSasaran] = useState<'Semua' | 'Balita' | 'Bumil' | 'Busui' | 'Lansia'>('Semua');
   const [kuotaPorsi, setKuotaPorsi] = useState<number>(10);
 
-  const [balitaList, setBalitaList] = useState<Balita[]>([]);
-  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>([]);
-  const [bumilList, setBumilList] = useState<IbuHamil[]>([]);
-  const [busuiList, setBusuiList] = useState<IbuMenyusui[]>([]);
-  const [lansiaList, setLansiaList] = useState<Lansia[]>([]);
-  const [pemeriksaanLansia, setPemeriksaanLansia] = useState<PemeriksaanLansia[]>([]);
-  const [menuList, setMenuList] = useState<MenuMBG[]>([]);
+  const [balitaList, setBalitaList] = useState<Balita[]>(() =>
+    isClientReady ? PosyanduStore.getBalita(initialFilter) : []
+  );
+  const [pemeriksaanList, setPemeriksaanList] = useState<PemeriksaanBalita[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaan(initialFilter) : []
+  );
+  const [bumilList, setBumilList] = useState<IbuHamil[]>(() =>
+    isClientReady ? PosyanduStore.getBumil(initialFilter) : []
+  );
+  const [busuiList, setBusuiList] = useState<IbuMenyusui[]>(() =>
+    isClientReady ? PosyanduStore.getBusui(initialFilter) : []
+  );
+  const [lansiaList, setLansiaList] = useState<Lansia[]>(() =>
+    isClientReady ? PosyanduStore.getLansia(initialFilter) : []
+  );
+  const [pemeriksaanLansia, setPemeriksaanLansia] = useState<PemeriksaanLansia[]>(() =>
+    isClientReady ? PosyanduStore.getPemeriksaanLansia(initialFilter) : []
+  );
+  const [menuList, setMenuList] = useState<MenuMBG[]>(() =>
+    isClientReady ? PosyanduStore.getMenuMBG() : []
+  );
 
   const [isCalcModalOpen, setIsCalcModalOpen] = useState<boolean>(false);
   const [stepDetail, setStepDetail] = useState<SAWStepDetail | null>(null);
-  const [activePosyanduName, setActivePosyanduName] = useState<string>('Posyandu');
-  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
+  const [activePosyanduName, setActivePosyanduName] = useState<string>(
+    () => session?.posyanduNama || (isClientReady ? PosyanduStore.getActivePosyanduName() : 'Posyandu')
+  );
+  const isSuperAdmin = session?.role === 'super_admin';
 
   useEffect(() => {
+    let active = true;
     const syncState = () => {
-      let filter: string | undefined = undefined;
-      let displayName = PosyanduStore.getActivePosyanduName();
-      if (typeof window !== 'undefined') {
-        try {
-          const authUser = JSON.parse(localStorage.getItem('posyandu_auth_user') || '{}');
-          setIsSuperAdmin(authUser?.role === 'super_admin');
-          if (authUser?.role) {
-            setCurrentRole(authUser.role as UserRole);
-          }
-          const resolved = PosyanduStore.resolveActivePosyanduFilter();
-          if (resolved) {
-            filter = resolved;
-            displayName = resolved;
-          }
-        } catch {}
-      }
+      if (!active) return;
+      const resolved = PosyanduStore.resolveActivePosyanduFilter() ?? undefined;
+      const displayName = resolved || session?.posyanduNama || PosyanduStore.getActivePosyanduName();
       setActivePosyanduName(displayName);
-      setBalitaList(PosyanduStore.getBalita(filter));
-      setPemeriksaanList(PosyanduStore.getPemeriksaan(filter));
-      setBumilList(PosyanduStore.getBumil(filter));
-      setBusuiList(PosyanduStore.getBusui(filter));
-      setLansiaList(PosyanduStore.getLansia(filter));
-      setPemeriksaanLansia(PosyanduStore.getPemeriksaanLansia(filter));
+      setBalitaList(PosyanduStore.getBalita(resolved));
+      setPemeriksaanList(PosyanduStore.getPemeriksaan(resolved));
+      setBumilList(PosyanduStore.getBumil(resolved));
+      setBusuiList(PosyanduStore.getBusui(resolved));
+      setLansiaList(PosyanduStore.getLansia(resolved));
+      setPemeriksaanLansia(PosyanduStore.getPemeriksaanLansia(resolved));
       setMenuList(PosyanduStore.getMenuMBG());
     };
 
-    syncState();
+    queueMicrotask(syncState);
     PosyanduStore.syncFromSupabase().then(syncState);
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [session?.posyanduNama]);
 
   const candidates = useMemo(
     () =>
@@ -95,13 +104,8 @@ export default function RekomendasiMBGPage() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc]">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header currentRole={currentRole} onRoleChange={setCurrentRole} />
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
+    <>
+      <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto max-w-[1600px] mx-auto w-full">
           {/* Header Card (Maroon Gradient) */}
           <div className="bg-gradient-to-r from-[#80000f] via-[#990012] to-[#66000c] p-5 sm:p-7 rounded-3xl text-white shadow-md shadow-[#80000f]/25 space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -357,7 +361,6 @@ export default function RekomendasiMBGPage() {
             </div>
           </div>
         </main>
-      </div>
 
       <SAWCalculationModal
         isOpen={isCalcModalOpen}
@@ -365,6 +368,6 @@ export default function RekomendasiMBGPage() {
         stepDetail={stepDetail}
         subtitle={activePosyanduName}
       />
-    </div>
+    </>
   );
 }
