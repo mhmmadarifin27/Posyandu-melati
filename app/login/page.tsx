@@ -105,10 +105,13 @@ export default function LoginPage() {
       });
 
       if (error || !data?.session?.access_token) {
+        const errMsg = error?.message || '';
         setErrorMessage(
-          error?.message === 'Invalid login credentials'
+          errMsg === 'Invalid login credentials'
             ? 'Email atau kata sandi salah. Silakan periksa kembali kredensial Anda.'
-            : `Gagal masuk: ${error?.message || 'Kredensial tidak valid.'}`
+            : errMsg.toLowerCase().includes('email not confirmed')
+            ? 'Email akun belum terkonfirmasi di Supabase. Cek inbox email Anda atau minta Super Admin menonaktifkan "Confirm email" di Supabase Auth Settings.'
+            : `Gagal masuk: ${errMsg || 'Kredensial tidak valid.'}`
         );
         setIsLoading(false);
         return;

@@ -124,51 +124,69 @@ export class TenantStore {
   }
 
   static addPosyandu(item: PosyanduTenant): PosyanduTenant {
-    // Pastikan ID selalu UUID v4 tunggal yang konsisten di localStorage & Supabase
+    const normalized: PosyanduTenant = {
+      ...item,
+      id: ensureUuid(item.id),
+    };
+    void this.addPosyanduAsync(normalized);
+    return normalized;
+  }
+
+  static async addPosyanduAsync(
+    item: PosyanduTenant
+  ): Promise<{ tenant: PosyanduTenant; error?: string }> {
     const normalized: PosyanduTenant = {
       ...item,
       id: ensureUuid(item.id),
     };
 
-    const list = this.getPosyanduList();
-    if (!list.some((p) => p.id === normalized.id || p.nama.toLowerCase() === normalized.nama.toLowerCase())) {
-      list.push(normalized);
+    const upsertLocal = (t: PosyanduTenant) => {
+      const list = this.getPosyanduList();
+      const idx = list.findIndex(
+        (p) => p.id === t.id || p.nama.toLowerCase() === t.nama.toLowerCase()
+      );
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], ...t };
+      } else {
+        list.push(t);
+      }
       this.savePosyanduList(list);
-    }
+    };
+
+    upsertLocal(normalized);
 
     if (supabase) {
-      supabase
+      // Hanya kirim kolom yang benar-benar ada di skema tabel public.posyandu
+      const dbPayload = {
+        id: normalized.id,
+        kode: normalized.kode || `POS-${Date.now().toString().slice(-4)}`,
+        nama: normalized.nama,
+        kelurahan: normalized.kelurahan || 'Sukamaju',
+        rw: normalized.rw || '01',
+        alamat: normalized.alamat || '-',
+        puskesmas: normalized.puskesmas || 'UPTD Puskesmas Pembina',
+        nama_ketua: normalized.namaKetua || '-',
+        no_hp: normalized.noHp || '-',
+      };
+
+      const { data, error } = await supabase
         .from('posyandu')
-        .upsert(
-          {
-            id: normalized.id,
-            kode: normalized.kode,
-            nama: normalized.nama,
-            logo: normalized.logo || '/images/logo-posyandugo-maroon.png',
-            pemerintah_daerah: normalized.pemerintahDaerah || 'Pemerintah Daerah',
-            dinas_kesehatan: normalized.dinasKesehatan || 'Dinas Kesehatan',
-            puskesmas: normalized.puskesmas || 'UPTD Puskesmas Pembina',
-            provinsi: normalized.provinsi || 'Sumatera Selatan',
-            kota_kab: normalized.kotaKab || 'Kota Palembang',
-            kecamatan: normalized.kecamatan || 'Kecamatan Sako',
-            kelurahan: normalized.kelurahan || 'Sukamaju',
-            rw: normalized.rw || '01',
-            rt: normalized.rt || '01',
-            alamat: normalized.alamat || '-',
-            kode_pos: normalized.kodePos || '30164',
-            nama_ketua: normalized.namaKetua || '-',
-            nama_bidan: normalized.namaBidan || 'Bdn. Pembina, S.Tr.Keb',
-            no_hp: normalized.noHp || '-',
-            email: normalized.email || null,
-          },
-          { onConflict: 'nama' }
-        )
-        .then(({ error }) => {
-          if (error) console.warn('Supabase addPosyandu error:', error.message);
-        });
+        .upsert(dbPayload, { onConflict: 'nama' })
+        .select('id')
+        .single();
+
+      if (error) {
+        console.warn('Supabase addPosyandu error:', error.message);
+        return { tenant: normalized, error: error.message };
+      }
+
+      if (data?.id && data.id !== normalized.id) {
+        normalized.id = String(data.id);
+        upsertLocal(normalized);
+      }
     }
 
-    return normalized;
+    return { tenant: normalized };
   }
 
   static updatePosyandu(updated: PosyanduTenant): void {
@@ -181,22 +199,12 @@ export class TenantStore {
         .update({
           kode: updated.kode,
           nama: updated.nama,
-          logo: updated.logo || '/images/logo-posyandugo-maroon.png',
-          pemerintah_daerah: updated.pemerintahDaerah,
-          dinas_kesehatan: updated.dinasKesehatan,
-          puskesmas: updated.puskesmas,
-          provinsi: updated.provinsi,
-          kota_kab: updated.kotaKab,
-          kecamatan: updated.kecamatan,
           kelurahan: updated.kelurahan,
           rw: updated.rw,
-          rt: updated.rt,
           alamat: updated.alamat,
-          kode_pos: updated.kodePos,
+          puskesmas: updated.puskesmas,
           nama_ketua: updated.namaKetua,
-          nama_bidan: updated.namaBidan,
           no_hp: updated.noHp,
-          email: updated.email,
         })
         .eq('id', updated.id)
         .then(({ error }) => {
@@ -337,20 +345,20 @@ export class TenantStore {
     }
     this.saveAccounts(list);
 
-    if (supabase && isValidUuid(normalized.id)) {
+    if (supabase && normalized.email) {
+      // Gunakan UPDATE by email (bukan upsert UUID acak) karena profiles.id berelasi FK ke auth.users(id)
       supabase
         .from('profiles')
-        .upsert({
-          id: normalized.id,
+        .update({
           nama: normalized.nama,
-          email: normalized.email,
           role: normalized.role,
           posyandu: normalized.posyanduNama || normalized.posyandu || null,
           posyandu_id: isValidUuid(normalized.posyanduId) ? normalized.posyanduId : null,
           no_hp: normalized.noHp || null,
         })
+        .ilike('email', normalized.email)
         .then(({ error }) => {
-          if (error) console.warn('Supabase profile upsert warning:', error.message);
+          if (error) console.warn('Supabase profile update warning:', error.message);
         });
     }
   }

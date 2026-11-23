@@ -83,15 +83,24 @@ export default function SuperAdminPersetujuanPage() {
       confirmText: 'Ya, Setujui & Aktifkan',
       cancelText: 'Batal',
       type: 'info',
-      onConfirm: () => {
-        const result = PosyanduStore.approveRegistration(req.id);
-        if (result) {
+      onConfirm: async () => {
+        const result = await PosyanduStore.approveRegistrationAsync(req.id);
+        if (!result.ok) {
+          toast.error('Gagal Menyetujui Pendaftaran', result.error || 'Gagal menyimpan ke Supabase.');
+          return;
+        }
+        if (result.profileLinked === false) {
+          toast.warning(
+            'Unit Aktif, Akun Auth Belum Terdeteksi',
+            `Unit ${req.namaPosyandu} sudah masuk Master Posyandu, tetapi profil login untuk ${req.emailAdmin} belum ditemukan di Supabase Auth. Pastikan pendaftar berhasil registrasi tanpa error.`
+          );
+        } else {
           toast.success(
             'Posyandu Berhasil Diaktifkan!',
-            `Unit ${req.namaPosyandu} dan akun admin telah aktif. Silakan kirim detail akun ke WhatsApp Ketua Posyandu.`
+            `Unit ${req.namaPosyandu} sudah tampil di Master Unit Posyandu dan akun ${req.emailAdmin} siap login.`
           );
-          loadData();
         }
+        loadData();
       },
     });
   };

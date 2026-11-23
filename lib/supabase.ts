@@ -23,6 +23,7 @@ export class PosyanduStore {
   static getPosyanduList = TenantStore.getPosyanduList.bind(TenantStore);
   static savePosyanduList = TenantStore.savePosyanduList.bind(TenantStore);
   static addPosyandu = TenantStore.addPosyandu.bind(TenantStore);
+  static addPosyanduAsync = TenantStore.addPosyanduAsync.bind(TenantStore);
   static updatePosyandu = TenantStore.updatePosyandu.bind(TenantStore);
   static deletePosyandu = TenantStore.deletePosyandu.bind(TenantStore);
   static getKopConfig = TenantStore.getKopConfig.bind(TenantStore);
@@ -37,7 +38,9 @@ export class PosyanduStore {
   static getRegistrations = RegistrationStore.getRegistrations.bind(RegistrationStore);
   static saveRegistrations = RegistrationStore.saveRegistrations.bind(RegistrationStore);
   static addRegistration = RegistrationStore.addRegistration.bind(RegistrationStore);
+  static addRegistrationAsync = RegistrationStore.addRegistrationAsync.bind(RegistrationStore);
   static approveRegistration = RegistrationStore.approveRegistration.bind(RegistrationStore);
+  static approveRegistrationAsync = RegistrationStore.approveRegistrationAsync.bind(RegistrationStore);
   static rejectRegistration = RegistrationStore.rejectRegistration.bind(RegistrationStore);
 
   // Patients & Examinations

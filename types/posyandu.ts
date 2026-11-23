@@ -42,6 +42,7 @@ export interface PosyanduKopConfig {
 
 export interface PosyanduRegistrationRequest {
   id: string;
+  userId?: string;
   namaPosyandu: string;
   strataPosyandu?: 'Pratama' | 'Madya' | 'Purnama' | 'Mandiri';
   logoUrl?: string; // Base64 data atau URL logo khusus posyandu untuk KOP surat

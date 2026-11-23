@@ -74,12 +74,16 @@ export default function SuperAdminPosyanduPage() {
     };
   }, []);
 
-  const handleSaveTenant = (tenant: PosyanduTenant, isEdit: boolean) => {
+  const handleSaveTenant = async (tenant: PosyanduTenant, isEdit: boolean) => {
     if (isEdit) {
       PosyanduStore.updatePosyandu(tenant);
       toast.success('Posyandu Diperbarui', `Data unit ${tenant.nama} berhasil disimpan.`);
     } else {
-      PosyanduStore.addPosyandu(tenant);
+      const res = await PosyanduStore.addPosyanduAsync(tenant);
+      if (res.error) {
+        toast.error('Gagal Menyimpan ke Supabase', res.error);
+        return;
+      }
       toast.success('Posyandu Terdaftar', `Unit ${tenant.nama} berhasil ditambahkan ke platform SaaS.`);
     }
     setIsModalOpen(false);

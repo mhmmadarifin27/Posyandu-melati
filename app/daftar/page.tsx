@@ -137,36 +137,55 @@ export default function DaftarPosyanduPage() {
         });
 
         if (authError) {
-          console.warn('Supabase auth.signUp warning:', authError.message);
-          if (authError.message.toLowerCase().includes('already registered')) {
-            toast.warning(
+          const lowerMsg = authError.message.toLowerCase();
+          if (lowerMsg.includes('rate limit')) {
+            toast.error(
+              'Batas Email Supabase Tercapai',
+              'Supabase menolak pendaftaran sementara karena batas pengiriman email verifikasi (2 email/jam). Nonaktifkan "Confirm email" di Supabase Dashboard -> Authentication -> Providers -> Email, lalu coba lagi.'
+            );
+          } else if (lowerMsg.includes('already registered') || lowerMsg.includes('already exists')) {
+            toast.error(
               'Email Sudah Terdaftar',
-              'Email ini sudah terdaftar sebelumnya. Permohonan tetap diajukan untuk verifikasi Super Admin.'
+              `Email ${cleanEmail} sudah terdaftar. Silakan gunakan email lain atau langsung login jika akun sudah di-ACC.`
+            );
+          } else {
+            toast.error(
+              'Gagal Membuat Akun Autentikasi',
+              `Supabase menolak pendaftaran akun: ${authError.message}`
             );
           }
-        } else if (authData?.user) {
-          supabaseUserId = authData.user.id;
-          try {
-            await supabase.from('profiles').upsert({
-              id: authData.user.id,
-              nama: `Admin ${cleanNamaPosyandu} (${cleanNamaKetua})`,
-              email: cleanEmail,
-              role: 'admin_posyandu',
-              posyandu: cleanNamaPosyandu,
-              no_hp: cleanNoWhatsapp,
-            });
-          } catch (upsertErr) {
-            console.warn('Profile upsert on signup warning:', upsertErr);
-          }
+          setIsSubmitting(false);
+          return;
         }
+
+        if (!authData?.user) {
+          toast.error('Gagal Membuat Akun', 'Server autentikasi tidak mengembalikan data pengguna.');
+          setIsSubmitting(false);
+          return;
+        }
+
+        // Jika email sudah terdaftar saat Confirm Email aktif, Supabase mengembalikan identities kosong
+        if (Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
+          toast.error(
+            'Email Sudah Terdaftar',
+            `Email ${cleanEmail} sudah terdaftar sebelumnya. Gunakan email lain atau hubungi Super Admin.`
+          );
+          setIsSubmitting(false);
+          return;
+        }
+
+        supabaseUserId = authData.user.id;
       } catch (authErr: unknown) {
         const msg = authErr instanceof Error ? authErr.message : String(authErr);
-        console.warn('Gagal menghubungi Supabase Auth:', msg);
+        toast.error('Gagal Menghubungi Server Autentikasi', msg);
+        setIsSubmitting(false);
+        return;
       }
     }
 
     const newRegistration: PosyanduRegistrationRequest = {
       id: ensureUuid(),
+      userId: supabaseUserId || undefined,
       namaPosyandu: cleanNamaPosyandu,
       strataPosyandu: 'Mandiri',
       logoUrl: logoBase64 || undefined,
@@ -188,10 +207,12 @@ export default function DaftarPosyanduPage() {
       notes: 'Pendaftaran mandiri baru via formulir PosyanduGo. Menunggu verifikasi & ACC Super Admin.',
     };
 
-    try {
-      PosyanduStore.addRegistration(newRegistration, supabaseUserId);
-    } catch (err) {
-      console.warn('addRegistration error:', err);
+    const regResult = await PosyanduStore.addRegistrationAsync(newRegistration, supabaseUserId);
+    if (!regResult.ok) {
+      toast.warning(
+        'Catatan Sinkronisasi',
+        `Akun terbuat, namun antrean cloud gagal dicatat (${regResult.error}). Super Admin tetap bisa melihat akun Anda dari sinkronisasi profil.`
+      );
     }
 
     setIsSubmitting(false);

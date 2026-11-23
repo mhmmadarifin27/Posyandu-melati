@@ -30,12 +30,6 @@ export default function SuperAdminRekapitulasiPage() {
   const [allLansia, setAllLansia] = useState<Lansia[]>([]);
 
   useEffect(() => {
-    // Load un-filtered global data for Super Admin
-    setTenants(PosyanduStore.getPosyanduList());
-    setAllBalita(PosyanduStore.getBalita('all'));
-    setAllPemeriksaan(PosyanduStore.getPemeriksaan('all'));
-    setAllBumil(PosyanduStore.getBumil('all'));
-    setAllLansia(PosyanduStore.getLansia('all'));
     let active = true;
     const syncGlobal = () => {
       if (!active) return;

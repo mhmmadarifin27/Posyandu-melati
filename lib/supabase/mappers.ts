@@ -265,6 +265,7 @@ export function dbToPosyandu(r: DbRow): PosyanduTenant {
 export function dbToRegistration(r: DbRow): PosyanduRegistrationRequest {
   return {
     id: String(r.id),
+    userId: typeof r.user_id === 'string' ? r.user_id : undefined,
     namaPosyandu: String(r.nama_posyandu || 'Posyandu Baru'),
     strataPosyandu: (r.strata_posyandu as PosyanduRegistrationRequest['strataPosyandu']) || 'Mandiri',
     logoUrl: typeof r.logo_url === 'string' ? r.logo_url : undefined,
