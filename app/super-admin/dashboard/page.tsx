@@ -58,8 +58,13 @@ export default function SuperAdminDashboardPage() {
   };
 
   useEffect(() => {
-    loadData();
-    PosyanduStore.syncFromSupabase().then(() => loadData());
+    let active = true;
+    queueMicrotask(() => {
+      if (active) loadData();
+    });
+    PosyanduStore.syncFromSupabase().then(() => {
+      if (active) loadData();
+    });
 
     const handleUpdate = () => loadData();
     window.addEventListener('posyandu_tenants_updated', handleUpdate);
@@ -69,6 +74,7 @@ export default function SuperAdminDashboardPage() {
     window.addEventListener('storage', handleUpdate);
 
     return () => {
+      active = false;
       window.removeEventListener('posyandu_tenants_updated', handleUpdate);
       window.removeEventListener('posyandu_registrations_updated', handleUpdate);
       window.removeEventListener('posyandu_balita_updated', handleUpdate);

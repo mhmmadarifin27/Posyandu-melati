@@ -47,7 +47,16 @@ function EKMSContent() {
   };
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) loadData();
+    });
+    PosyanduStore.syncFromSupabase().then(() => {
+      if (active) loadData();
+    });
+    return () => {
+      active = false;
+    };
   }, [urlId]);
 
   const activeChild = balitaList.find((b) => b.id === selectedChildId) || balitaList[0];
@@ -78,7 +87,7 @@ function EKMSContent() {
                     E-KMS (Kartu Menuju Sehat Digital)
                   </h1>
                   <p className="text-xs text-slate-500 mt-0.5 font-medium">
-                    Posyandu Melati &bull; Kurva pertumbuhan antropometri WHO BB/U terintegrasi deteksi Weight Faltering (2T)
+                    {PosyanduStore.getActivePosyanduName()} &bull; Kurva pertumbuhan antropometri WHO BB/U terintegrasi deteksi Weight Faltering (2T)
                   </p>
                 </div>
               </div>
@@ -128,7 +137,7 @@ function EKMSContent() {
                         <span>&bull;</span>
                         <span>Ibu: {activeChild.namaIbu}</span>
                         <span>&bull;</span>
-                        <span>Posyandu Melati</span>
+                        <span>{activeChild.posyandu || PosyanduStore.getActivePosyanduName()}</span>
                         <span>&bull;</span>
                         <span>Desil Ekonomi: {activeChild.desilEkonomi} (DTKS)</span>
                       </div>

@@ -13,28 +13,35 @@ export default function SuperAdminLayout({
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
 
   useEffect(() => {
-    try {
-      const authUserStr = localStorage.getItem('posyandu_auth_user');
-      if (!authUserStr) {
+    let active = true;
+    const verifyServerSession = async () => {
+      try {
+        const res = await fetch('/api/auth/session', { cache: 'no-store' });
+        if (!active) return;
+        if (!res.ok) {
+          setIsAuthorized(false);
+          router.replace('/login?error=unauthorized_superadmin');
+          return;
+        }
+        const data = await res.json();
+        if (data?.authenticated && data?.user?.role === 'super_admin') {
+          setIsAuthorized(true);
+        } else {
+          setIsAuthorized(false);
+          router.replace('/dashboard');
+        }
+      } catch {
+        if (!active) return;
         setIsAuthorized(false);
         router.replace('/login');
-        return;
       }
-
-      const authUser = JSON.parse(authUserStr);
-      if (authUser?.role === 'super_admin') {
-        setIsAuthorized(true);
-      } else {
-        setIsAuthorized(false);
-        router.replace('/dashboard');
-      }
-    } catch {
-      setIsAuthorized(false);
-      router.replace('/login');
-    }
+    };
+    verifyServerSession();
+    return () => {
+      active = false;
+    };
   }, [router]);
 
-  // Loading state saat verifikasi sesi Super Admin
   if (isAuthorized === null) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8fafc] text-slate-800">
@@ -47,7 +54,7 @@ export default function SuperAdminLayout({
               Verifikasi Otoritas Super Admin
             </h3>
             <p className="text-xs text-slate-500 font-medium">
-              Memeriksa hak akses supervisi wilayah Puskesmas...
+              Memeriksa sesi terenkripsi supervisi wilayah Puskesmas...
             </p>
           </div>
           <Loader2 className="w-5 h-5 text-[#80000f] animate-spin mt-2" />
@@ -56,7 +63,6 @@ export default function SuperAdminLayout({
     );
   }
 
-  // Jika tidak memiliki akses Super Admin
   if (isAuthorized === false) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8fafc] text-slate-800 p-4">
@@ -69,7 +75,7 @@ export default function SuperAdminLayout({
               Akses Terbatas (Super Admin Only)
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Halaman ini dikhususkan untuk supervisi multi-tenant Super Admin Puskesmas Pembina. Mengalihkan Anda ke portal operasional Posyandu...
+              Halaman ini dikhususkan untuk supervisi multi-tenant Super Admin Puskesmas Pembina. Mengalihkan Anda...
             </p>
           </div>
         </div>
@@ -79,4 +85,3 @@ export default function SuperAdminLayout({
 
   return <>{children}</>;
 }
-

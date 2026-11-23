@@ -243,7 +243,7 @@ export const LandingStore = {
 
     // Simpan ke Supabase jika terhubung
     if (isSupabaseConfigured && supabase) {
-      const payload: Record<string, any> = {
+      const payload: Record<string, string | number | boolean> = {
         session_date: updated.sessionDate,
         session_month: updated.sessionMonth,
         session_year: updated.sessionYear,
@@ -264,7 +264,7 @@ export const LandingStore = {
       supabase
         .from('landing_jadwal')
         .upsert(payload, { onConflict: 'id' })
-        .then(({ data, error }) => {
+        .then(({ error }) => {
           if (error) console.warn('Gagal update jadwal ke Supabase:', error.message);
         });
     }

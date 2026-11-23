@@ -40,12 +40,19 @@ export default function AddWeighingModal({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
-    if (selectedBalitaId) {
-      setBalitaId(selectedBalitaId);
-    } else if (balitaList.length > 0 && !balitaId) {
-      setBalitaId(balitaList[0].id);
-    }
-  }, [selectedBalitaId, balitaList]);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (selectedBalitaId) {
+        setBalitaId(selectedBalitaId);
+      } else if (balitaList.length > 0 && !balitaId) {
+        setBalitaId(balitaList[0].id);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedBalitaId, balitaList, balitaId]);
 
   if (!isOpen) return null;
 

@@ -55,12 +55,17 @@ export default function SuperAdminPersetujuanPage() {
   };
 
   useEffect(() => {
-    loadData();
-    handleSyncCloud(false);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      loadData();
+      handleSyncCloud(false);
+    });
     window.addEventListener('posyandu_registrations_updated', loadData);
     window.addEventListener('posyandu_tenants_updated', loadData);
     window.addEventListener('storage', loadData);
     return () => {
+      active = false;
       window.removeEventListener('posyandu_registrations_updated', loadData);
       window.removeEventListener('posyandu_tenants_updated', loadData);
       window.removeEventListener('storage', loadData);
@@ -124,7 +129,7 @@ Kabar baik! Permohonan pendaftaran *${req.namaPosyandu}* telah diverifikasi dan 
 Berikut adalah detail akun login Admin Posyandu Anda:
 • Portal Login: ${portalUrl}
 • Email Login: *${req.emailAdmin}*
-• Kata Sandi: *${req.passwordAdmin}*
+• Kata Sandi: Gunakan kata sandi yang Anda buat saat pendaftaran mandiri.
 • Wilayah: RW ${req.rw}, Kel. ${req.kelurahan}, ${req.kotaKab}
 
 Silakan login menggunakan kredensial di atas untuk mulai mencatat antropometri balita (e-KMS WHO), ibu hamil, lansia, dan kalkulasi rekomendasi menu MBG (SAW).

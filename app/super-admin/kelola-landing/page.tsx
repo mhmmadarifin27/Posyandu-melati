@@ -38,21 +38,25 @@ export default function SuperAdminKelolaLandingPage() {
 
   // Load awal dari LandingStore
   useEffect(() => {
-    setPhotos(LandingStore.getGalleryImages());
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setPhotos(LandingStore.getGalleryImages());
+      if (typeof window !== 'undefined') {
+        const savedRole = localStorage.getItem('posyandu_active_role');
+        if (savedRole) {
+          setCurrentRole(savedRole as UserRole);
+        }
+      }
+    });
 
     const handleUpdate = () => {
       setPhotos(LandingStore.getGalleryImages());
     };
 
-    if (typeof window !== 'undefined') {
-      const savedRole = localStorage.getItem('posyandu_active_role');
-      if (savedRole) {
-        setCurrentRole(savedRole as UserRole);
-      }
-    }
-
     window.addEventListener('posyandu_landing_updated', handleUpdate);
     return () => {
+      active = false;
       window.removeEventListener('posyandu_landing_updated', handleUpdate);
     };
   }, []);

@@ -1,5 +1,5 @@
-import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { type ClassValue, clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -7,8 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 
 /**
  * Mengompres dan memperkecil resolusi file gambar menggunakan HTML Canvas.
- * Menghasilkan Data URL ringan (< 30 KB) agar aman disimpan di LocalStorage
- * dan tidak menimbulkan galat QuotaExceededError.
+ * Menghasilkan Data URL ringan (< 30 KB) agar aman disimpan di storage.
  */
 export function compressImageFile(
   file: File,
@@ -31,17 +30,14 @@ export function compressImageFile(
         let width = img.width;
         let height = img.height;
 
-        // Pertahankan rasio aspek gambar
         if (width > height) {
           if (width > maxWidth) {
             height = Math.round((height * maxWidth) / width);
             width = maxWidth;
           }
-        } else {
-          if (height > maxHeight) {
-            width = Math.round((width * maxHeight) / height);
-            height = maxHeight;
-          }
+        } else if (height > maxHeight) {
+          width = Math.round((width * maxHeight) / height);
+          height = maxHeight;
         }
 
         const canvas = document.createElement('canvas');
@@ -53,14 +49,10 @@ export function compressImageFile(
           return;
         }
 
-        // Gambar ke kanvas dengan resolusi optimal
         ctx.drawImage(img, 0, 0, width, height);
-
-        // Jika PNG dan memiliki transparansi, gunakan PNG, jika tidak JPEG dengan kompresi
         const isPng = file.type === 'image/png';
         const outputFormat = isPng ? 'image/png' : 'image/jpeg';
-        const dataUrl = canvas.toDataURL(outputFormat, quality);
-        resolve(dataUrl);
+        resolve(canvas.toDataURL(outputFormat, quality));
       };
       img.src = e.target?.result as string;
     };
@@ -69,16 +61,36 @@ export function compressImageFile(
 }
 
 /**
- * Sanitasi string input pengguna untuk mencegah serangan Cross-Site Scripting (XSS)
- * dan injeksi tag HTML berbahaya.
+ * Membersihkan input teks dari tag HTML dan karakter kontrol berbahaya
+ * tanpa merusak tanda baca normal (mencegah XSS & double-escaping di React JSX).
  */
 export function sanitizeText(input?: string): string {
   if (!input) return '';
   return input
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#x27;')
+    .replace(/<[^>]*>?/gm, '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
     .trim();
+}
+
+/**
+ * Mencegah CSV/Excel Formula Injection pada sel spreadsheet yang berasal dari input pengguna.
+ */
+export function escapeSpreadsheetCell(value: unknown): string | number {
+  if (typeof value === 'number') return value;
+  const text = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(text)) {
+    return `'${text}`;
+  }
+  return text;
+}
+
+/**
+ * Mengembalikan periode bulan dan tahun berjalan secara dinamis.
+ */
+export function getCurrentPeriod(): { month: number; year: number; monthKey: string } {
+  const now = new Date();
+  const month = now.getMonth() + 1;
+  const year = now.getFullYear();
+  const monthKey = `${year}-${String(month).padStart(2, '0')}`;
+  return { month, year, monthKey };
 }

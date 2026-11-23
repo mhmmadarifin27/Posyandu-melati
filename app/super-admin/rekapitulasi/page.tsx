@@ -36,6 +36,20 @@ export default function SuperAdminRekapitulasiPage() {
     setAllPemeriksaan(PosyanduStore.getPemeriksaan('all'));
     setAllBumil(PosyanduStore.getBumil('all'));
     setAllLansia(PosyanduStore.getLansia('all'));
+    let active = true;
+    const syncGlobal = () => {
+      if (!active) return;
+      setTenants(PosyanduStore.getPosyanduList());
+      setAllBalita(PosyanduStore.getBalita('all'));
+      setAllPemeriksaan(PosyanduStore.getPemeriksaan('all'));
+      setAllBumil(PosyanduStore.getBumil('all'));
+      setAllLansia(PosyanduStore.getLansia('all'));
+    };
+    queueMicrotask(syncGlobal);
+    PosyanduStore.syncFromSupabase().then(syncGlobal);
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Perhitungan Global Wilayah
@@ -131,7 +145,7 @@ export default function SuperAdminRekapitulasiPage() {
 
             <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-xl shrink-0">
-                ⚠️ï¸
+                ⚠️
               </div>
               <div>
                 <p className="text-xs font-bold text-slate-400">Kasus Berisiko Stunting</p>

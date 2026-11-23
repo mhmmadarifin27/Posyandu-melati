@@ -197,10 +197,13 @@ const Curve: React.FC = () => {
   const [height, setHeight] = useState(900);
 
   useEffect(() => {
-    setHeight(window.innerHeight);
     const handleResize = () => setHeight(window.innerHeight);
+    const rafId = requestAnimationFrame(handleResize);
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   const initialPath = `M100 0 L200 0 L200 ${height} L100 ${height} Q-100 ${height / 2} 100 0`;

@@ -37,16 +37,23 @@ export default function AddLansiaModal({
   const [tindakanEdukasi, setTindakanEdukasi] = useState<string>(
     'Anjuran gizi rendah purin dan senam lansia rutin'
   );
-  const [petugas, setPetugas] = useState<string>('Bidan Desa / Kader Posyandu Melati');
+  const [petugas, setPetugas] = useState<string>('Admin / Bidan Posyandu');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
-    if (selectedLansiaId) {
-      setLansiaId(selectedLansiaId);
-    } else if (lansiaList.length > 0 && !lansiaId) {
-      setLansiaId(lansiaList[0].id);
-    }
-  }, [selectedLansiaId, lansiaList]);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (selectedLansiaId) {
+        setLansiaId(selectedLansiaId);
+      } else if (lansiaList.length > 0 && !lansiaId) {
+        setLansiaId(lansiaList[0].id);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedLansiaId, lansiaList, lansiaId]);
 
   if (!isOpen) return null;
 
@@ -139,7 +146,7 @@ export default function AddLansiaModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">
-                Pemeriksaan Kesehatan Lansia (Posyandu Melati)
+                Pemeriksaan Kesehatan Lansia ({PosyanduStore.getActivePosyanduName()})
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Pencatatan tekanan darah, gula darah sewaktu, kolesterol, dan status gizi lansia

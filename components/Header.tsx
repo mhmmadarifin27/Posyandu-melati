@@ -26,6 +26,7 @@ export default function Header({
   const router = useRouter();
   const pathname = usePathname();
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [tenantName, setTenantName] = useState('PosyanduGo');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [balitaList, setBalitaList] = useState<Balita[]>([]);
@@ -36,16 +37,15 @@ export default function Header({
 
   // Sync role and load data for interactive search
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const authUser = JSON.parse(localStorage.getItem('posyandu_auth_user') || '{}');
-        setIsSuperAdmin(authUser?.role === 'super_admin');
-      } catch {}
-
+    const id = requestAnimationFrame(() => {
+      const authUser = PosyanduStore.getActiveUser();
+      setIsSuperAdmin(authUser?.role === 'super_admin');
+      setTenantName(authUser?.posyanduNama || authUser?.posyandu || 'PosyanduGo');
       setBalitaList(PosyanduStore.getBalita());
       setBumilList(PosyanduStore.getBumil());
       setLansiaList(PosyanduStore.getLansia());
-    }
+    });
+    return () => cancelAnimationFrame(id);
   }, []);
 
   const hideSearchBar = isSuperAdmin || (pathname ? pathname.startsWith('/super-admin') : false);
@@ -131,20 +131,18 @@ export default function Header({
           <Menu className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
-          <img
-            src="/images/logo-posyandu.png"
-            alt="Logo Posyandu"
-            className="w-7 h-7 object-contain"
-          />
-          <span className="font-serif font-black text-xs text-slate-900 tracking-wider hidden sm:inline-block">
+            <img
+              src="/images/logo-posyandugo-maroon.png"
+              alt="Logo PosyanduGo"
+              className="w-7 h-7 object-contain"
+            />
+          <span className="font-serif font-black text-xs text-slate-900 tracking-wider hidden sm:inline-block uppercase">
             {hideSearchBar ? (
               <>
                 PUSKESMAS <span className="text-[#80000f]">PEMBINA</span>
               </>
             ) : (
-              <>
-                POSYANDU <span className="text-[#80000f]">MELATI</span>
-              </>
+              <span>{tenantName}</span>
             )}
           </span>
         </div>

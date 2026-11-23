@@ -24,50 +24,47 @@ import {
 import { supabase, isSupabaseConfigured, PosyanduStore } from '@/lib/supabase';
 import { toast } from '@/components/ui/custom-toast';
 
+const POSYANDU_IMAGES = [
+  '/images/hero_posyandu.jpg',
+  '/images/dok_timbang_balita.jpg',
+  '/images/dok_bumil_checkup.jpg',
+  '/images/galeri_imunisasi.jpg',
+  '/images/galeri_lansia.jpg',
+  '/images/galeri_pmt.jpg',
+];
+
+const BLOCKED_LEGACY_EMAILS = [
+  'kadermelati@gmail.com',
+  'bidanmelati@gmail.com',
+  'kader@gmail.com',
+  'bidan@gmail.com',
+];
+
+const containerVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1, delayChildren: 0.12 },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: { y: 16, opacity: 0 },
+  visible: {
+    y: 0,
+    opacity: 1,
+    transition: { type: 'spring', stiffness: 110, damping: 14 },
+  },
+};
+
 export default function LoginPage() {
   const router = useRouter();
-
-  // Foto-foto resmi dokumentasi Posyandu Melati
-  const posyanduImages = [
-    '/images/hero_posyandu.jpg',
-    '/images/dok_timbang_balita.jpg',
-    '/images/dok_bumil_checkup.jpg',
-    '/images/galeri_imunisasi.jpg',
-    '/images/galeri_lansia.jpg',
-    '/images/galeri_pmt.jpg',
-  ];
-
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.12,
-        delayChildren: 0.15,
-      },
-    },
-  };
-
-  const itemVariants: Variants = {
-    hidden: { y: 16, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        type: 'spring',
-        stiffness: 110,
-        damping: 14,
-      },
-    },
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,255 +81,95 @@ export default function LoginPage() {
       return;
     }
 
-    // 0. Blokir Akun Kader & Bidan Lama (Sudah dilebur menjadi Admin Posyandu)
-    const BLOCKED_LEGACY_EMAILS = [
-      'kadermelati@gmail.com',
-      'bidanmelati@gmail.com',
-      'kader@gmail.com',
-      'bidan@gmail.com',
-    ];
     if (BLOCKED_LEGACY_EMAILS.includes(cleanEmail)) {
       setErrorMessage(
-        'Akun kader dan bidan lama telah dinonaktifkan dalam sistem SaaS. Peran operasional kini telah dilebur menjadi Admin Posyandu. Silakan gunakan akun Admin Posyandu terdaftar (misal: admin.melati@posyandu.id) atau masuk sebagai Super Admin.'
+        'Akun kader dan bidan lama telah dinonaktifkan. Peran operasional kini dilebur menjadi Admin Posyandu terdaftar atau Super Admin.'
+      );
+      setIsLoading(false);
+      return;
+    }
+
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMessage(
+        'Konfigurasi autentikasi Supabase tidak ditemukan. Hubungi administrator sistem.'
       );
       setIsLoading(false);
       return;
     }
 
     try {
-      // 1. Cek Apakah Email Masih Berstatus Permohonan Pendaftaran (Pending / Ditolak)
-      const registrations = PosyanduStore.getRegistrations();
-      const pendingReg = registrations.find(
-        (r) => r.emailAdmin.toLowerCase() === cleanEmail && r.status === 'pending'
-      );
-      if (pendingReg) {
+      // 1. Autentikasi resmi ke Supabase Auth (wajib kredensial valid, tanpa fallback demo)
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: cleanPassword,
+      });
+
+      if (error || !data?.session?.access_token) {
         setErrorMessage(
-          `Pendaftaran untuk unit ${pendingReg.namaPosyandu} masih dalam status MENUNGGU PERSETUJUAN (ACC) oleh Super Admin Puskesmas Pembina. Anda baru dapat masuk setelah permohonan diverifikasi & disetujui.`
-        );
-        toast.warning(
-          'Akun Belum Di-ACC',
-          'Permohonan pendaftaran unit Posyandu Anda sedang dalam proses verifikasi Super Admin.'
+          error?.message === 'Invalid login credentials'
+            ? 'Email atau kata sandi salah. Silakan periksa kembali kredensial Anda.'
+            : `Gagal masuk: ${error?.message || 'Kredensial tidak valid.'}`
         );
         setIsLoading(false);
         return;
       }
 
-      const rejectedReg = registrations.find(
-        (r) => r.emailAdmin.toLowerCase() === cleanEmail && r.status === 'rejected'
-      );
-      if (rejectedReg) {
-        setErrorMessage(
-          `Permohonan pendaftaran untuk unit ${rejectedReg.namaPosyandu} ditolak oleh Super Admin Puskesmas. Catatan: ${rejectedReg.notes || 'Silakan hubungi Puskesmas Pembina untuk info lebih lanjut.'}`
-        );
-        toast.error('Pendaftaran Ditolak', 'Permohonan pendaftaran posyandu Anda tidak disetujui.');
+      // 2. Verifikasi token & otoritas role secara server-side + terbitkan cookie HttpOnly bertanda tangan HMAC
+      const sessionRes = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken: data.session.access_token }),
+      });
+
+      const sessionJson = await sessionRes.json();
+
+      if (!sessionRes.ok || !sessionJson?.authenticated || !sessionJson?.user) {
+        await supabase.auth.signOut();
+        const msg = sessionJson?.error || 'Sesi gagal diverifikasi oleh server.';
+        setErrorMessage(msg);
+        if (sessionJson?.code === 'PENDING_APPROVAL') {
+          toast.warning('Akun Belum Di-ACC', msg);
+        }
         setIsLoading(false);
         return;
       }
 
-      // 2. Cek Akun Terdaftar (SaaS Multi-Tenant Accounts)
-      const registeredAccounts = PosyanduStore.getAccounts();
-      const matchedAccount = registeredAccounts.find(
-        (acc) => acc.email.toLowerCase() === cleanEmail
-      );
-
-      if (matchedAccount) {
-        if (matchedAccount.status === 'pending') {
-          setErrorMessage(
-            'Akun Anda masih dalam status Menunggu Persetujuan (ACC) dari Super Admin Puskesmas. Silakan tunggu konfirmasi persetujuan.'
-          );
-          setIsLoading(false);
-          return;
-        }
-
-        if (matchedAccount.status === 'rejected') {
-          setErrorMessage('Akun ini telah dinonaktifkan / ditolak oleh Super Admin.');
-          setIsLoading(false);
-          return;
-        }
-
-        if (matchedAccount.password && matchedAccount.password !== cleanPassword) {
-          setErrorMessage('Kata sandi salah. Silakan periksa kembali kata sandi Anda.');
-          setIsLoading(false);
-          return;
-        }
-
-        const isSuper = matchedAccount.role === 'super_admin';
-        const authPayload = {
-          id: matchedAccount.id,
-          email: matchedAccount.email,
-          role: matchedAccount.role,
-          nama: matchedAccount.nama,
-          posyanduId: matchedAccount.posyanduId,
-          posyanduNama: matchedAccount.posyanduNama || matchedAccount.posyandu,
-          posyandu: matchedAccount.posyandu || matchedAccount.posyanduNama,
-          jabatan: matchedAccount.jabatan,
-          loggedAt: new Date().toISOString(),
-        };
-
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('posyandu_auth_user', JSON.stringify(authPayload));
-          localStorage.setItem('posyandu_active_role', matchedAccount.role);
-
-          // Set session cookies untuk proteksi Server-Side Middleware
-          document.cookie = `posyandu_auth_role=${matchedAccount.role}; path=/; max-age=86400; SameSite=Lax`;
-          document.cookie = `posyandu_auth_email=${encodeURIComponent(matchedAccount.email)}; path=/; max-age=86400; SameSite=Lax`;
-          document.cookie = `posyandu_auth_tenant=${encodeURIComponent(authPayload.posyanduNama || '')}; path=/; max-age=86400; SameSite=Lax`;
-        }
-
-        // Sinkronisasi Sesi Autentikasi Supabase Client agar token JWT aktif di browser
-        if (isSupabaseConfigured && supabase) {
-          try {
-            await supabase.auth.signInWithPassword({
-              email: cleanEmail,
-              password: cleanPassword,
-            });
-          } catch (e) {
-            console.warn('Supabase signIn background warning:', e);
-          }
-        }
-
-        if (isSuper) {
-          setSuccessMessage(`Login berhasil sebagai Super Admin (${matchedAccount.nama})! Mengalihkan ke Portal Puskesmas...`);
-          setTimeout(() => {
-            router.push('/super-admin/dashboard');
-          }, 500);
-        } else {
-          setSuccessMessage(`Login berhasil sebagai Admin ${matchedAccount.posyanduNama || 'Posyandu'} (${matchedAccount.nama})!`);
-          setTimeout(() => {
-            router.push('/dashboard');
-          }, 500);
-        }
-        return;
-      }
-
-      // 2. Coba autentikasi via Supabase Auth jika terkonfigurasi
-      if (isSupabaseConfigured && supabase) {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password: cleanPassword,
-        });
-
-        if (error) {
-          console.warn('Supabase Auth error:', error.message);
-          setErrorMessage(`Gagal masuk Supabase: ${error.message}`);
-          setIsLoading(false);
-          return;
-        }
-
-        if (data?.user) {
-          const metaRole =
-            data.user.user_metadata?.role ||
-            data.user.app_metadata?.role;
-
-          if (metaRole === 'kader' || metaRole === 'bidan' || BLOCKED_LEGACY_EMAILS.includes(cleanEmail)) {
-            await supabase.auth.signOut();
-            setErrorMessage(
-              'Akun kader dan bidan lama telah dinonaktifkan dalam sistem SaaS. Peran operasional telah dilebur menjadi Admin Posyandu. Silakan gunakan akun Admin Posyandu terdaftar.'
-            );
-            setIsLoading(false);
-            return;
-          }
-
-          const isSuper = metaRole === 'super_admin' || cleanEmail.includes('superadmin');
-          const userRole = isSuper ? 'super_admin' : 'admin_posyandu';
-
-          const userName =
-            data.user.user_metadata?.nama ||
-            data.user.user_metadata?.full_name ||
-            (isSuper ? 'Super Admin Puskesmas' : 'Admin Posyandu');
-
-          const userPosyandu = data.user.user_metadata?.posyandu || 'Posyandu Melati';
-
-          if (typeof window !== 'undefined') {
-            localStorage.setItem(
-              'posyandu_auth_user',
-              JSON.stringify({
-                id: data.user.id,
-                email: cleanEmail,
-                role: userRole,
-                nama: userName,
-                posyanduNama: userPosyandu,
-                posyandu: userPosyandu,
-                loggedAt: new Date().toISOString(),
-              })
-            );
-            localStorage.setItem('posyandu_active_role', userRole);
-
-            // Set session cookies untuk proteksi Server-Side Middleware
-            document.cookie = `posyandu_auth_role=${userRole}; path=/; max-age=86400; SameSite=Lax`;
-            document.cookie = `posyandu_auth_email=${encodeURIComponent(cleanEmail)}; path=/; max-age=86400; SameSite=Lax`;
-            document.cookie = `posyandu_auth_tenant=${encodeURIComponent(userPosyandu)}; path=/; max-age=86400; SameSite=Lax`;
-          }
-
-          if (isSuper) {
-            setSuccessMessage(`Login berhasil sebagai Super Admin! Mengalihkan ke Portal Puskesmas...`);
-            setTimeout(() => {
-              router.push('/super-admin/dashboard');
-            }, 500);
-          } else {
-            setSuccessMessage(`Login berhasil sebagai Admin Posyandu! Mengalihkan ke dashboard...`);
-            setTimeout(() => {
-              router.push('/dashboard');
-            }, 500);
-          }
-          return;
-        }
-      }
-
-      // 3. Fallback Autentikasi Demo
-      const isSuper = cleanEmail.includes('super') || cleanEmail.includes('admin@');
-      const userRole = isSuper ? 'super_admin' : 'admin_posyandu';
-      const posyanduTarget = cleanEmail.includes('mawar')
-        ? 'Posyandu Mawar'
-        : cleanEmail.includes('anggrek')
-        ? 'Posyandu Anggrek'
-        : 'Posyandu Melati';
-
-      const userName = isSuper
-        ? 'Dr. Hendra Gunawan, M.Kes'
-        : `Admin ${posyanduTarget}`;
+      const verifiedUser = sessionJson.user;
 
       if (typeof window !== 'undefined') {
         localStorage.setItem(
           'posyandu_auth_user',
           JSON.stringify({
-            email: cleanEmail,
-            role: userRole,
-            nama: userName,
-            posyanduNama: posyanduTarget,
-            posyandu: posyanduTarget,
+            ...verifiedUser,
             loggedAt: new Date().toISOString(),
           })
         );
-        localStorage.setItem('posyandu_active_role', userRole);
-
-        // Set session cookies untuk proteksi Server-Side Middleware
-        document.cookie = `posyandu_auth_role=${userRole}; path=/; max-age=86400; SameSite=Lax`;
-        document.cookie = `posyandu_auth_email=${encodeURIComponent(cleanEmail)}; path=/; max-age=86400; SameSite=Lax`;
-        document.cookie = `posyandu_auth_tenant=${encodeURIComponent(posyanduTarget)}; path=/; max-age=86400; SameSite=Lax`;
+        localStorage.setItem('posyandu_active_role', verifiedUser.role);
+        window.dispatchEvent(new Event('posyandu_auth_changed'));
       }
 
-      if (isSuper) {
-        setSuccessMessage(`Login berhasil sebagai Super Admin! Mengalihkan ke portal Puskesmas...`);
-        setTimeout(() => {
-          router.push('/super-admin/dashboard');
-        }, 500);
-      } else {
-        setSuccessMessage(`Login berhasil sebagai Admin ${posyanduTarget}! Mengalihkan ke dashboard...`);
-        setTimeout(() => {
-          router.push('/dashboard');
-        }, 500);
-      }
-    } catch (err: unknown) {
+      // Tarik data terbaru sesuai hak akses & RLS Supabase
+      PosyanduStore.syncFromSupabase().catch(() => {});
+
+      const isSuper = verifiedUser.role === 'super_admin';
+      setSuccessMessage(
+        isSuper
+          ? `Login berhasil sebagai Super Admin (${verifiedUser.nama})! Mengalihkan ke Portal Puskesmas...`
+          : `Login berhasil sebagai Admin ${verifiedUser.posyanduNama || 'Posyandu'} (${verifiedUser.nama})!`
+      );
+
+      setTimeout(() => {
+        router.push(isSuper ? '/super-admin/dashboard' : '/dashboard');
+      }, 450);
+    } catch (err) {
       console.error('Login error:', err);
-      setErrorMessage('Terjadi kesalahan saat masuk. Silakan periksa kembali email & kata sandi.');
+      setErrorMessage('Terjadi kesalahan jaringan saat masuk. Silakan coba lagi.');
       setIsLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 p-4 sm:p-6 lg:p-8">
-      {/* Tombol Kembali ke Landing Page di Pojok Kiri Atas */}
       <Link
         href="/"
         className="fixed top-5 left-5 z-30 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white/90 backdrop-blur-md border border-slate-200/80 shadow-xs hover:text-[#80000f] hover:border-[#80000f]/30 hover:bg-white transition-all group"
@@ -342,81 +179,69 @@ export default function LoginPage() {
       </Link>
 
       <motion.div
-        className="w-full max-w-5xl min-h-[640px] lg:h-[720px] grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden shadow-2xl bg-white border border-rose-100"
+        className="w-full max-w-5xl min-h-[620px] lg:h-[680px] grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden shadow-2xl bg-white border border-rose-100"
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.45, ease: 'easeOut' }}
       >
-        {/* ========================================================================= */}
-        {/* BAGIAN KIRI: SLIDER FOTO POSYANDU                                         */}
-        {/* ========================================================================= */}
         <div className="hidden lg:block relative w-full h-full overflow-hidden bg-slate-900 select-none">
-          {/* Komponen Slider Foto Bersih Tanpa Teks / Badge */}
-          <ImageSlider images={posyanduImages} interval={4500} className="w-full h-full" />
+          <ImageSlider images={POSYANDU_IMAGES} interval={4500} className="w-full h-full" />
         </div>
 
-        {/* ========================================================================= */}
-        {/* BAGIAN KANAN: FORM LOGIN                                                  */}
-        {/* ========================================================================= */}
-        <div className="w-full h-full bg-white flex flex-col items-center justify-center p-6 sm:p-10 lg:p-12 overflow-y-auto">
+        <div className="w-full h-full flex flex-col justify-center p-6 sm:p-10 lg:p-12 overflow-y-auto bg-white">
           <motion.div
-            className="w-full max-w-sm my-auto space-y-6"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
+            className="w-full max-w-md mx-auto space-y-6"
           >
-            {/* Header Form & Logo */}
-            <motion.div variants={itemVariants} className="space-y-4">
-              <div className="flex items-center justify-start">
+            <motion.div variants={itemVariants} className="space-y-3">
+              <div className="flex items-center gap-2.5">
                 <Image
                   src="/images/logo-posyandugo-maroon.png"
                   alt="Logo PosyanduGo"
-                  width={200}
-                  height={42}
+                  width={150}
+                  height={38}
+                  className="h-8 w-auto object-contain"
                   priority
-                  className="h-7 sm:h-8 w-auto object-contain drop-shadow-2xs"
                 />
               </div>
-
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-serif font-black text-slate-900 tracking-tight">
                   Masuk ke Portal
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  Portal resmi untuk Super Admin Puskesmas dan Admin Posyandu Terpadu.
+                  Masuk sebagai <strong>Admin Posyandu</strong> atau <strong>Super Admin Puskesmas</strong> untuk mengelola layanan kesehatan warga.
                 </p>
               </div>
             </motion.div>
 
-            {/* Alert Error / Sukses */}
             {errorMessage && (
               <motion.div
-                initial={{ opacity: 0, y: -8 }}
+                initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs"
+                className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start gap-2.5"
               >
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                 <span>{errorMessage}</span>
               </motion.div>
             )}
 
             {successMessage && (
               <motion.div
-                initial={{ opacity: 0, y: -8 }}
+                initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs"
+                className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-start gap-2.5"
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <span>{successMessage}</span>
               </motion.div>
             )}
 
-            {/* Form Input Email & Password */}
             <motion.form variants={itemVariants} onSubmit={handleSubmit} className="space-y-4">
-              {/* Field Email */}
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-bold text-slate-700">
-                  Email / NIK Petugas
+                  Email Petugas / Admin
                 </Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -426,30 +251,29 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
+                    autoComplete="email"
                     className="pl-9 text-xs sm:text-sm bg-slate-50/50 border-slate-200 focus:bg-white focus:border-[#80000f] focus-visible:ring-[#80000f]/20 h-10 rounded-xl"
                   />
                 </div>
               </div>
 
-              {/* Field Password */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password" className="text-xs font-bold text-slate-700">
                     Kata Sandi (Password)
                   </Label>
-                  <a
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
+                  <button
+                    type="button"
+                    onClick={() =>
                       toast.info(
                         'Bantuan Kata Sandi',
                         'Untuk reset kata sandi, silakan hubungi Bidan Pembina di Puskesmas Pembina.'
-                      );
-                    }}
-                    className="text-[11px] font-semibold text-[#80000f] hover:underline"
+                      )
+                    }
+                    className="text-[11px] font-semibold text-[#80000f] hover:underline cursor-pointer"
                   >
                     Lupa sandi?
-                  </a>
+                  </button>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -459,12 +283,13 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
+                    autoComplete="current-password"
                     className="pl-9 pr-10 text-xs sm:text-sm bg-slate-50/50 border-slate-200 focus:bg-white focus:border-[#80000f] focus-visible:ring-[#80000f]/20 h-10 rounded-xl"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-0.5"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-0.5 cursor-pointer"
                     aria-label="Toggle password visibility"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -472,7 +297,6 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Tombol Submit Masuk */}
               <Button
                 type="submit"
                 disabled={isLoading}
@@ -481,7 +305,7 @@ export default function LoginPage() {
                 {isLoading ? (
                   <span className="inline-flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Memproses Masuk...</span>
+                    <span>Memverifikasi Sesi...</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-2">
@@ -492,7 +316,6 @@ export default function LoginPage() {
               </Button>
             </motion.form>
 
-            {/* Pendaftaran Posyandu Baru CTA */}
             <motion.div variants={itemVariants} className="pt-1">
               <div className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200/80 text-center space-y-2">
                 <p className="text-xs text-slate-700 font-medium">
@@ -500,7 +323,7 @@ export default function LoginPage() {
                 </p>
                 <Link
                   href="/daftar"
-                  className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 px-4 rounded-xl bg-white hover:bg-rose-100/60 border border-rose-300 text-rose-700 font-bold text-xs shadow-2xs transition-all hover:scale-101 active:scale-99"
+                  className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 px-4 rounded-xl bg-white hover:bg-rose-100/60 border border-rose-300 text-rose-700 font-bold text-xs shadow-2xs transition-all"
                 >
                   <span>Daftarkan Unit Posyandu Anda</span>
                   <ArrowRight className="w-3.5 h-3.5 text-rose-600" />
@@ -508,9 +331,6 @@ export default function LoginPage() {
               </div>
             </motion.div>
 
-
-
-            {/* Footer */}
             <motion.div variants={itemVariants} className="text-center pt-1">
               <p className="text-[11px] text-slate-400">
                 PosyanduGo — Platform SaaS Manajemen Posyandu Multi-Tenant Terpadu
