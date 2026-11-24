@@ -2,15 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import {
-  ShieldCheck,
-  ArrowRight,
-  Users,
-  Check,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import CurvedMenu from '@/components/ui/curved-menu';
 import StackingCards, { type ServiceStackItem } from '@/components/ui/stacking-cards';
 import HeroDashboardShowcase from '@/components/landing/HeroDashboardShowcase';
+import HowItWorksSection from '@/components/landing/HowItWorksSection';
 import LandingGalleryFaqFooter from '@/components/landing/LandingGalleryFaqFooter';
 import { LandingStore, DEFAULT_GALLERY_PHOTOS, type GalleryPhoto } from '@/lib/landing-store';
 import { type Language, TRANSLATIONS } from '@/lib/translations';
@@ -276,90 +272,45 @@ export default function LandingPage() {
         />
       </section>
 
-      {/* 3. VALUE PROPOSITION STAT STRIP */}
-      <section className="relative -mt-8 sm:-mt-10 z-20 max-w-5xl mx-auto px-4 sm:px-6">
-        <div className="rounded-3xl bg-white border border-[#80000f]/15 shadow-xl shadow-stone-300/40 p-6 sm:p-8">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center divide-y sm:divide-y-0 sm:divide-x divide-stone-100">
-            <div className="pt-2 sm:pt-0">
-              <div className="font-serif text-3xl font-black text-[#80000f]">{t.stats.stat1.number}</div>
-              <div className="text-xs font-bold text-slate-900 mt-1">{t.stats.stat1.title}</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">{t.stats.stat1.desc}</div>
+      {/* 3. VALUE PROPOSITION STAT STRIP (3 Kolom Sejajar di Mobile & Desktop) */}
+      <section className="relative -mt-6 sm:-mt-10 z-20 max-w-5xl mx-auto px-4 sm:px-6">
+        <div className="rounded-2xl sm:rounded-3xl bg-white border border-[#80000f]/15 shadow-xl shadow-stone-300/40 px-3 py-4 sm:p-8">
+          <div className="grid grid-cols-3 gap-2 sm:gap-6 text-center divide-x divide-stone-100">
+            <div className="px-1 sm:px-2">
+              <div className="font-serif text-xl sm:text-3xl font-black text-[#80000f] leading-tight">
+                {t.stats.stat1.number}
+              </div>
+              <div className="text-[11px] sm:text-xs font-bold text-slate-900 mt-0.5 sm:mt-1 leading-tight">
+                {t.stats.stat1.title}
+              </div>
+              <div className="hidden sm:block text-[11px] text-slate-500 mt-0.5">{t.stats.stat1.desc}</div>
             </div>
 
-            <div className="pt-4 sm:pt-0">
-              <div className="font-serif text-3xl font-black text-slate-900">{t.stats.stat2.number}</div>
-              <div className="text-xs font-bold text-slate-900 mt-1">{t.stats.stat2.title}</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">{t.stats.stat2.desc}</div>
+            <div className="px-1 sm:px-2">
+              <div className="font-serif text-xl sm:text-3xl font-black text-slate-900 leading-tight">
+                {t.stats.stat2.number}
+              </div>
+              <div className="text-[11px] sm:text-xs font-bold text-slate-900 mt-0.5 sm:mt-1 leading-tight">
+                {t.stats.stat2.title}
+              </div>
+              <div className="hidden sm:block text-[11px] text-slate-500 mt-0.5">{t.stats.stat2.desc}</div>
             </div>
 
-            <div className="pt-4 sm:pt-0">
-              <div className="font-serif text-3xl font-black text-[#80000f]">{t.stats.stat3.number}</div>
-              <div className="text-xs font-bold text-slate-900 mt-1">{t.stats.stat3.title}</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">{t.stats.stat3.desc}</div>
+            <div className="px-1 sm:px-2">
+              <div className="font-serif text-xl sm:text-3xl font-black text-[#80000f] leading-tight">
+                {t.stats.stat3.number}
+              </div>
+              <div className="text-[11px] sm:text-xs font-bold text-slate-900 mt-0.5 sm:mt-1 leading-tight">
+                {t.stats.stat3.title}
+              </div>
+              <div className="hidden sm:block text-[11px] text-slate-500 mt-0.5">{t.stats.stat3.desc}</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. CARA KERJA SISTEM */}
-      <section id="cara-kerja" className="pt-14 sm:pt-18 pb-20 sm:pb-24 bg-[#faf6f6] border-b border-[#80000f]/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 tracking-tight">
-              {t.howItWorks.title}
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{t.howItWorks.desc}</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-            <div className="p-7 sm:p-8 rounded-3xl bg-white border border-[#80000f]/15 hover:border-[#80000f]/40 shadow-sm hover:shadow-xl hover:shadow-[#80000f]/10 hover:-translate-y-1 transition-all duration-300 space-y-4 group cursor-pointer">
-              <div className="w-12 h-12 rounded-2xl bg-[#80000f]/5 group-hover:bg-[#80000f]/10 border border-[#80000f]/15 text-[#80000f] flex items-center justify-center transition-colors">
-                <Users className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#80000f]">
-                  {t.howItWorks.card1.tag}
-                </span>
-                <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
-                  {t.howItWorks.card1.title}
-                </h3>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{t.howItWorks.card1.desc}</p>
-              <ul className="space-y-2.5 text-xs text-slate-600 pt-3 border-t border-[#80000f]/10">
-                {t.howItWorks.card1.bullets.map((bullet, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <Check className="w-4 h-4 text-[#80000f] shrink-0 mt-0.5" />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="p-7 sm:p-8 rounded-3xl bg-white border border-[#80000f]/15 hover:border-[#80000f]/40 shadow-sm hover:shadow-xl hover:shadow-[#80000f]/10 hover:-translate-y-1 transition-all duration-300 space-y-4 group cursor-pointer">
-              <div className="w-12 h-12 rounded-2xl bg-[#80000f]/5 group-hover:bg-[#80000f]/10 border border-[#80000f]/15 text-[#80000f] flex items-center justify-center transition-colors">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#80000f]">
-                  {t.howItWorks.card2.tag}
-                </span>
-                <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
-                  {t.howItWorks.card2.title}
-                </h3>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{t.howItWorks.card2.desc}</p>
-              <ul className="space-y-2.5 text-xs text-slate-600 pt-3 border-t border-[#80000f]/10">
-                {t.howItWorks.card2.bullets.map((bullet, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <Check className="w-4 h-4 text-[#80000f] shrink-0 mt-0.5" />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 4. CARA KERJA SISTEM (Horizontal Peek-Swipe di Mobile, 2 Kolom di Desktop) */}
+      <HowItWorksSection lang={lang} howItWorks={t.howItWorks} />
 
       {/* 5. FITUR UNGGULAN */}
       <section
