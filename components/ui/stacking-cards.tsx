@@ -201,11 +201,11 @@ export default function StackingCards({
                       </div>
 
                       {/* Footer Actions */}
-                      <div className="pt-1 sm:pt-4">
+                      <div className="pt-1 sm:pt-4 flex justify-center lg:justify-start">
                         <button
                           type="button"
                           onClick={() => onSelectService && onSelectService(item)}
-                          className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#80000f] hover:bg-[#9c0013] text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-rose-950/20 transition-all hover:scale-102 active:scale-98 cursor-pointer"
+                          className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#80000f] hover:bg-[#9c0013] text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-rose-950/20 transition-all hover:scale-102 active:scale-98 cursor-pointer"
                         >
                           <span>{item.ctaText || "Pelajari Protokol Layanan"}</span>
                           <ArrowRight className="w-4 h-4" />
