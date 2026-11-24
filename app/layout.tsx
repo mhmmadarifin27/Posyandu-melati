@@ -8,7 +8,9 @@ export const metadata: Metadata = {
   description:
     'Platform SaaS Posyandu modern terintegrasi e-KMS WHO, SPK Rekomendasi Menu MBG (metode SAW), dan rekapitulasi laporan Puskesmas se-Indonesia.',
   icons: {
-    icon: '/images/logo-posyandugo-maroon.png',
+    icon: '/images/favicon-go.png',
+    shortcut: '/images/favicon-go.png',
+    apple: '/images/favicon-go.png',
   },
 };
 

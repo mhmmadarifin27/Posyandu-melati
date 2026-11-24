@@ -132,10 +132,10 @@ export default function LandingPage() {
             : 'translate-y-0 opacity-100'
         }`}
       >
-        <div className="w-full max-w-5xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md shadow-slate-200/40 rounded-full px-5 sm:px-7 py-2 sm:py-2.5 flex items-center justify-between pointer-events-auto">
+        <div className="w-full max-w-5xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md shadow-slate-200/40 rounded-full px-4 sm:px-7 py-2 sm:py-2.5 flex items-center justify-between pointer-events-auto">
           <Link
             href="/"
-            className="flex items-center gap-2 group cursor-pointer"
+            className="flex items-center gap-2 group cursor-pointer shrink-0"
             title="PosyanduGo — Platform SaaS Multi-Tenant"
           >
             <img
@@ -160,8 +160,9 @@ export default function LandingPage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <div className="flex items-center rounded-full bg-slate-100/95 border border-slate-300/80 p-0.5 select-none shadow-2xs">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Desktop Language Switcher (disembunyikan di mobile bar agar header lega, dipindah ke drawer) */}
+            <div className="hidden md:flex items-center rounded-full bg-slate-100/95 border border-slate-300/80 p-0.5 select-none shadow-2xs">
               <button
                 type="button"
                 onClick={() => handleLangChange('id')}
@@ -188,13 +189,45 @@ export default function LandingPage() {
 
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 px-4.5 py-2 rounded-full bg-[#80000f] hover:bg-[#9c0013] text-white font-bold text-xs shadow-md shadow-rose-950/20 transition-all hover:scale-102 active:scale-98 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 md:px-4.5 md:py-2 rounded-full text-[#80000f] hover:bg-[#fff5f6] md:bg-[#80000f] md:hover:bg-[#9c0013] md:text-white font-bold text-xs md:shadow-md md:shadow-rose-950/20 transition-all md:hover:scale-102 active:scale-98 cursor-pointer"
             >
               <span>{t.nav.login}</span>
-              <ArrowRight className="w-3.5 h-3.5 text-rose-200" />
+              <ArrowRight className="w-3.5 h-3.5 text-[#80000f] md:text-rose-200" />
             </Link>
+
             <div className="md:hidden">
-              <CurvedMenu navItems={saasNavItems} />
+              <CurvedMenu
+                navItems={saasNavItems}
+                headerExtra={
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      {lang === 'id' ? 'Bahasa' : 'Language'}
+                    </span>
+                    <div className="flex items-center rounded-full bg-slate-100 border border-slate-200 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => handleLangChange('id')}
+                        className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                          lang === 'id' ? 'bg-[#80000f] text-white shadow-xs' : 'text-slate-600'
+                        }`}
+                      >
+                        <IndonesiaFlag />
+                        <span>ID</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleLangChange('en')}
+                        className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                          lang === 'en' ? 'bg-[#80000f] text-white shadow-xs' : 'text-slate-600'
+                        }`}
+                      >
+                        <UkFlag />
+                        <span>EN</span>
+                      </button>
+                    </div>
+                  </div>
+                }
+              />
             </div>
           </div>
         </div>

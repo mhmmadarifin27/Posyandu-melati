@@ -1,14 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   MessageCircle,
   Calendar,
   FileText,
   LayoutDashboard,
-  ShieldCheck,
   Sparkles,
   LineChart,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import type { Language } from '@/lib/translations';
 
@@ -19,7 +21,7 @@ interface HeroDashboardShowcaseProps {
   badge3: string;
 }
 
-interface PreviewTab {
+interface PreviewSlide {
   id: string;
   labelId: string;
   labelEn: string;
@@ -31,7 +33,7 @@ interface PreviewTab {
   icon: React.ReactNode;
 }
 
-const PREVIEW_TABS: PreviewTab[] = [
+const PREVIEW_SLIDES: PreviewSlide[] = [
   {
     id: 'admin',
     labelId: 'Dashboard Posyandu',
@@ -42,17 +44,6 @@ const PREVIEW_TABS: PreviewTab[] = [
     roleTagId: 'Admin Posyandu',
     roleTagEn: 'Posyandu Admin',
     icon: <LayoutDashboard className="w-3.5 h-3.5" />,
-  },
-  {
-    id: 'superadmin',
-    labelId: 'Supervisi Puskesmas',
-    labelEn: 'Clinic Supervision',
-    urlPath: 'posyandugo.vercel.app/super-admin/dashboard',
-    image: '/images/preview/dashboard-super-admin.webp',
-    alt: 'Preview Dashboard Supervisi Multi-Tenant Super Admin Puskesmas',
-    roleTagId: 'Super Admin',
-    roleTagEn: 'Super Admin',
-    icon: <ShieldCheck className="w-3.5 h-3.5" />,
   },
   {
     id: 'ekms',
@@ -78,39 +69,101 @@ const PREVIEW_TABS: PreviewTab[] = [
   },
 ];
 
+const AUTO_SLIDE_MS = 4500;
+const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
+
 export default function HeroDashboardShowcase({
   lang,
   badge1,
   badge2,
   badge3,
 }: HeroDashboardShowcaseProps) {
-  const [activeTabId, setActiveTabId] = useState<string>('admin');
-  const activeTab = PREVIEW_TABS.find((t) => t.id === activeTabId) || PREVIEW_TABS[0];
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [direction, setDirection] = useState<number>(1);
+  const [isPaused, setIsPaused] = useState<boolean>(false);
+
+  const activeSlide = PREVIEW_SLIDES[activeIndex] || PREVIEW_SLIDES[0];
+
+  useEffect(() => {
+    if (isPaused) return;
+    const timer = window.setInterval(() => {
+      setDirection(1);
+      setActiveIndex((prev) => (prev + 1) % PREVIEW_SLIDES.length);
+    }, AUTO_SLIDE_MS);
+    return () => window.clearInterval(timer);
+  }, [isPaused]);
+
+  const goToSlide = (nextIdx: number) => {
+    const normalized = (nextIdx + PREVIEW_SLIDES.length) % PREVIEW_SLIDES.length;
+    setDirection(nextIdx >= activeIndex ? 1 : -1);
+    setActiveIndex(normalized);
+  };
 
   return (
-    <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
+    <div
+      className="relative max-w-6xl mx-auto px-4 sm:px-6"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
       {/* Subtle maroon radial glow behind mockup */}
       <div className="absolute -inset-x-6 top-10 bottom-4 pointer-events-none rounded-[48px] bg-gradient-to-b from-[#80000f]/[0.11] via-[#80000f]/[0.04] to-transparent blur-3xl" />
 
-      {/* Interactive View Switcher Pills */}
-      <div className="relative z-20 flex items-center justify-center mb-5 sm:mb-6">
-        <div className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full bg-white/95 backdrop-blur-md border border-zinc-200/90 shadow-md shadow-stone-200/50">
-          {PREVIEW_TABS.map((tab) => {
-            const isActive = tab.id === activeTab.id;
+      {/* Single Active Slide Title Pill (Smooth Auto-Transition) */}
+      <div className="relative z-20 flex flex-col items-center justify-center gap-2.5 mb-5 sm:mb-6">
+        <div className="inline-flex items-center gap-1.5 p-1 rounded-full bg-white/95 backdrop-blur-md border border-[#fce1e4] shadow-md shadow-stone-200/50">
+          <button
+            type="button"
+            onClick={() => goToSlide(activeIndex - 1)}
+            aria-label="Slide sebelumnya"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-slate-500 hover:text-[#80000f] hover:bg-[#fff5f6] transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <div className="relative h-8 min-w-[185px] sm:min-w-[215px] flex items-center justify-center overflow-hidden px-2">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeSlide.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.42, ease: SMOOTH_EASE }}
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#80000f] text-white text-xs font-bold shadow-xs whitespace-nowrap"
+              >
+                {activeSlide.icon}
+                <span>{lang === 'id' ? activeSlide.labelId : activeSlide.labelEn}</span>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => goToSlide(activeIndex + 1)}
+            aria-label="Slide berikutnya"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-slate-500 hover:text-[#80000f] hover:bg-[#fff5f6] transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Minimal Slide Progress Dots */}
+        <div className="flex items-center gap-1.5" role="tablist" aria-label="Pilih tampilan preview">
+          {PREVIEW_SLIDES.map((slide, idx) => {
+            const isCurrent = idx === activeIndex;
             return (
               <button
-                key={tab.id}
+                key={slide.id}
                 type="button"
-                onClick={() => setActiveTabId(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-[#80000f] text-white shadow-sm shadow-[#80000f]/25'
-                    : 'text-slate-600 hover:text-[#80000f] hover:bg-[#fff5f6]'
+                role="tab"
+                aria-selected={isCurrent}
+                aria-label={lang === 'id' ? slide.labelId : slide.labelEn}
+                onClick={() => goToSlide(idx)}
+                className={`h-1.5 rounded-full transition-all duration-400 cursor-pointer ${
+                  isCurrent
+                    ? 'w-7 bg-[#80000f]'
+                    : 'w-2 bg-[#80000f]/25 hover:bg-[#80000f]/45'
                 }`}
-              >
-                {tab.icon}
-                <span>{lang === 'id' ? tab.labelId : tab.labelEn}</span>
-              </button>
+              />
             );
           })}
         </div>
@@ -159,24 +212,31 @@ export default function HeroDashboardShowcase({
 
               <div className="flex-1 max-w-md mx-auto">
                 <div className="px-3 py-1 rounded-full bg-white border border-slate-200/90 text-[10px] sm:text-[11px] font-mono text-slate-500 truncate text-center shadow-2xs">
-                  https://{activeTab.urlPath}
+                  https://{activeSlide.urlPath}
                 </div>
               </div>
 
               <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fff0f2] border border-[#fce1e4] text-[10px] font-bold text-[#80000f] shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>{lang === 'id' ? activeTab.roleTagId : activeTab.roleTagEn}</span>
+                <span>{lang === 'id' ? activeSlide.roleTagId : activeSlide.roleTagEn}</span>
               </div>
             </div>
 
-            {/* Live HD Dashboard Screenshot Viewport */}
+            {/* Live HD Auto-Sliding Dashboard Screenshot Viewport */}
             <div className="relative aspect-[16/10] w-full bg-[#f8fafc] overflow-hidden">
-              <img
-                key={activeTab.id}
-                src={activeTab.image}
-                alt={activeTab.alt}
-                className="w-full h-full object-cover object-top transition-opacity duration-300"
-              />
+              <AnimatePresence initial={false} mode="sync" custom={direction}>
+                <motion.img
+                  key={activeSlide.id}
+                  src={activeSlide.image}
+                  alt={activeSlide.alt}
+                  custom={direction}
+                  initial={{ opacity: 0, x: direction > 0 ? 48 : -48, scale: 1.01 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: direction > 0 ? -48 : 48, scale: 0.995 }}
+                  transition={{ duration: 0.65, ease: SMOOTH_EASE }}
+                  className="absolute inset-0 w-full h-full object-cover object-top"
+                />
+              </AnimatePresence>
             </div>
           </div>
         </div>

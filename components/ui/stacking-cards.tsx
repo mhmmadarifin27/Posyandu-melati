@@ -127,27 +127,27 @@ export default function StackingCards({
                 className="w-full rounded-[24px] sm:rounded-[32px] bg-white border border-slate-200/90 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] overflow-hidden transition-all duration-300"
               >
                 {/* Top Tab Bar (Always visible when stacked, clean without category badge) */}
-                <div className="w-full px-6 sm:px-10 py-3.5 bg-slate-50/90 backdrop-blur-md border-b border-slate-100 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="font-serif font-black text-lg sm:text-xl text-[#80000f]">
+                <div className="w-full px-5 sm:px-10 py-3.5 bg-slate-50/90 backdrop-blur-md border-b border-slate-100 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span className="font-serif font-black text-lg sm:text-xl text-[#80000f] shrink-0">
                       {item.number}
                     </span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#80000f]/60" />
-                    <span className="font-serif font-bold text-sm sm:text-base text-slate-900 tracking-wide">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#80000f]/60 shrink-0" />
+                    <span className="font-serif font-bold text-sm sm:text-base text-slate-900 tracking-wide truncate">
                       {item.title}
                     </span>
                   </div>
 
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  <span className="hidden sm:inline text-xs font-semibold text-slate-400 uppercase tracking-wider shrink-0">
                     PosyanduGo Platform
                   </span>
                 </div>
 
                 {/* Card Main Body */}
-                <div className="p-6 sm:p-8 lg:p-10 xl:p-12">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <div className="p-5 sm:p-8 lg:p-10 xl:p-12">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center">
                     {/* Left Column: Editorial & Protocols */}
-                    <div className="lg:col-span-7 space-y-5 text-left">
+                    <div className="lg:col-span-7 space-y-4 sm:space-y-5 text-left">
                       <h3 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-[1.2]">
                         {item.headline}
                       </h3>
@@ -156,8 +156,39 @@ export default function StackingCards({
                         {item.description}
                       </p>
 
-                      {/* 2x2 Feature Checklist Grid */}
-                      <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {/* Mobile Only: Live Dashboard Preview moved UP (replacing checklists on mobile) */}
+                      <div className="block lg:hidden pt-1">
+                        <button
+                          type="button"
+                          onClick={() => onSelectService && onSelectService(item)}
+                          className="w-full text-left rounded-2xl overflow-hidden shadow-md shadow-slate-300/50 border border-slate-200/95 bg-slate-50 group cursor-pointer transition-all hover:border-[#f8c8c8] block"
+                          title={`Perbesar pratinjau ${item.title}`}
+                        >
+                          <div className="h-6 px-2.5 bg-slate-100/95 border-b border-slate-200/90 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="w-2 h-2 rounded-full bg-rose-400" />
+                              <span className="w-2 h-2 rounded-full bg-amber-400" />
+                              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                            </div>
+                            <span className="text-[9.5px] font-mono text-slate-500 truncate px-2 py-0.5 rounded-full bg-white border border-slate-200/80">
+                              {item.previewPath || 'posyandugo.vercel.app/dashboard'}
+                            </span>
+                            <span className="text-[8.5px] font-bold uppercase tracking-wider text-[#80000f] shrink-0">
+                              Live UI
+                            </span>
+                          </div>
+                          <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f8fafc]">
+                            <img
+                              src={item.image}
+                              alt={`Preview ${item.title}`}
+                              className="w-full h-full object-cover object-top"
+                            />
+                          </div>
+                        </button>
+                      </div>
+
+                      {/* Desktop Only: 2x2 Feature Checklist Grid */}
+                      <div className="hidden lg:grid pt-2 grid-cols-2 gap-3">
                         {item.features.map((feat, fIdx) => (
                           <div
                             key={fIdx}
@@ -169,8 +200,8 @@ export default function StackingCards({
                         ))}
                       </div>
 
-                      {/* Footer Actions (Clean without date/time) */}
-                      <div className="pt-4">
+                      {/* Footer Actions */}
+                      <div className="pt-1 sm:pt-4">
                         <button
                           type="button"
                           onClick={() => onSelectService && onSelectService(item)}
@@ -182,8 +213,8 @@ export default function StackingCards({
                       </div>
                     </div>
 
-                    {/* Right Column: Live Dashboard App Preview Window */}
-                    <div className="lg:col-span-5">
+                    {/* Desktop Only Right Column: Live Dashboard App Preview Window */}
+                    <div className="hidden lg:block lg:col-span-5">
                       <button
                         type="button"
                         onClick={() => onSelectService && onSelectService(item)}

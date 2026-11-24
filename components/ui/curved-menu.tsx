@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, useMotionValue, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { Phone, MessageCircle, MapPin, Users, Heart } from "lucide-react";
+import { Phone, MessageCircle, MapPin } from "lucide-react";
 
 export interface iNavItem {
   heading: string;
@@ -20,10 +20,12 @@ interface iNavLinkProps extends iNavItem {
 interface iCurvedNavbarProps {
   setIsActive: (isActive: boolean) => void;
   navItems: iNavItem[];
+  headerExtra?: React.ReactNode;
 }
 
 export interface iHeaderProps {
   navItems?: iNavItem[];
+  headerExtra?: React.ReactNode;
   footer?: React.ReactNode;
   className?: string;
 }
@@ -238,7 +240,7 @@ const Curve: React.FC = () => {
 
 const CurvedNavbar: React.FC<
   iCurvedNavbarProps & { footer?: React.ReactNode }
-> = ({ setIsActive, navItems, footer }) => {
+> = ({ setIsActive, navItems, headerExtra, footer }) => {
   return (
     <motion.div
       variants={MENU_SLIDE_ANIMATION}
@@ -248,22 +250,25 @@ const CurvedNavbar: React.FC<
       className="h-[100dvh] w-screen max-w-[88vw] sm:max-w-md fixed right-0 top-0 z-50 bg-white shadow-2xl border-l border-rose-100 flex flex-col justify-between"
     >
       <div className="h-full pt-8 flex flex-col justify-between overflow-y-auto">
-        <div className="flex flex-col gap-2 px-8 md:px-14">
+        <div className="flex flex-col gap-2 px-7 md:px-14">
           <div className="flex items-center justify-between border-b border-rose-100 pb-3 mb-2">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#80000f] animate-pulse" />
               <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
-                Menu Posyandu Melati
+                Menu PosyanduGo
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setIsActive(false)}
-              className="text-xs font-bold text-rose-600 hover:text-rose-800 p-1 rounded-md hover:bg-rose-50"
+              className="text-xs font-bold text-[#80000f] hover:text-[#60000b] p-1 rounded-md hover:bg-rose-50 cursor-pointer"
               aria-label="Tutup Menu"
             >
               ✕ Tutup
             </button>
           </div>
+
+          {headerExtra && <div className="pb-2">{headerExtra}</div>}
 
           <nav className="mt-1">
             <div className="mx-auto w-full">
@@ -288,6 +293,7 @@ const CurvedNavbar: React.FC<
 
 export const CurvedMenu: React.FC<iHeaderProps> = ({
   navItems = defaultPosyanduNavItems,
+  headerExtra,
   footer = <CustomFooter />,
 }) => {
   const [isActive, setIsActive] = useState(false);
@@ -303,27 +309,23 @@ export const CurvedMenu: React.FC<iHeaderProps> = ({
 
   return (
     <>
-      {/* Modern Curved Hamburger Toggle Button */}
+      {/* Minimal 2-Line Hamburger Toggle Button (Clean Mobile Header) */}
       <button
+        type="button"
         onClick={() => setIsActive(!isActive)}
-        className="w-11 h-11 rounded-full border border-rose-200 bg-white hover:bg-rose-50 flex items-center justify-center cursor-pointer shadow-xs transition-colors group z-40"
-        aria-label="Menu Posyandu Melati"
-        title="Menu Posyandu Melati"
+        className="w-9 h-9 rounded-full hover:bg-[#fff5f6] flex items-center justify-center cursor-pointer transition-colors group z-40"
+        aria-label="Menu PosyanduGo"
+        title="Menu PosyanduGo"
       >
-        <div className="relative w-5 h-4 flex flex-col justify-between items-center">
+        <div className="relative w-5 h-2.5 flex flex-col justify-between items-center">
           <span
-            className={`block h-0.5 w-5 bg-slate-800 group-hover:bg-rose-600 transition-transform duration-300 ${
-              isActive ? "rotate-45 translate-y-1.5" : ""
+            className={`block h-[2px] w-5 rounded-full bg-slate-800 group-hover:bg-[#80000f] transition-transform duration-300 ${
+              isActive ? "rotate-45 translate-y-[4px]" : ""
             }`}
           />
           <span
-            className={`block h-0.5 w-5 bg-slate-800 group-hover:bg-rose-600 transition-opacity duration-300 ${
-              isActive ? "opacity-0" : ""
-            }`}
-          />
-          <span
-            className={`block h-0.5 w-5 bg-slate-800 group-hover:bg-rose-600 transition-transform duration-300 ${
-              isActive ? "-rotate-45 -translate-y-2" : ""
+            className={`block h-[2px] w-5 rounded-full bg-slate-800 group-hover:bg-[#80000f] transition-transform duration-300 ${
+              isActive ? "-rotate-45 -translate-y-[4px]" : ""
             }`}
           />
         </div>
@@ -347,6 +349,7 @@ export const CurvedMenu: React.FC<iHeaderProps> = ({
           <CurvedNavbar
             setIsActive={setIsActive}
             navItems={navItems}
+            headerExtra={headerExtra}
             footer={footer}
           />
         )}
