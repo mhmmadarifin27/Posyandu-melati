@@ -131,12 +131,12 @@ export default function HeroDashboardShowcase({
         </div>
 
         {/* Floating Accent Glass Badges (Desktop) */}
-        <div className="hidden lg:flex absolute -left-4 xl:-left-7 top-16 z-30 bg-white/95 backdrop-blur-md border border-[#fce1e4] shadow-lg shadow-stone-300/40 rounded-full px-4 py-2 items-center gap-2 text-xs font-bold text-slate-800 whitespace-nowrap">
+        <div className="hidden lg:flex absolute -left-4 xl:-left-7 bottom-20 z-30 bg-white/95 backdrop-blur-md border border-[#fce1e4] shadow-lg shadow-stone-300/40 rounded-full px-4 py-2 items-center gap-2 text-xs font-bold text-slate-800 whitespace-nowrap">
           <MessageCircle className="w-3.5 h-3.5 text-[#80000f]" />
           <span>{badge1}</span>
         </div>
 
-        <div className="hidden lg:flex absolute -right-4 xl:-right-7 top-24 z-30 bg-white/95 backdrop-blur-md border border-[#fce1e4] shadow-lg shadow-stone-300/40 rounded-full px-4 py-2 items-center gap-2 text-xs font-bold text-slate-800 whitespace-nowrap">
+        <div className="hidden lg:flex absolute -right-4 xl:-right-7 top-[46%] z-30 bg-white/95 backdrop-blur-md border border-[#fce1e4] shadow-lg shadow-stone-300/40 rounded-full px-4 py-2 items-center gap-2 text-xs font-bold text-slate-800 whitespace-nowrap">
           <Calendar className="w-3.5 h-3.5 text-[#80000f]" />
           <span>{badge2}</span>
         </div>
