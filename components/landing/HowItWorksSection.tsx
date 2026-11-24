@@ -62,11 +62,11 @@ export default function HowItWorksSection({ lang, howItWorks }: HowItWorksSectio
           <p className="text-xs sm:text-base text-slate-600 leading-relaxed">{howItWorks.desc}</p>
         </div>
 
-        {/* Mobile: Horizontal Peek-Swipe Carousel | Desktop: 2-Column Grid */}
+        {/* Mobile: Horizontal Peek-Swipe Carousel | Desktop: 2-Column Grid Centered */}
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="flex md:grid md:grid-cols-2 gap-4 md:gap-8 max-w-5xl mx-auto overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex md:grid md:grid-cols-2 gap-4 md:gap-8 max-w-5xl -mx-4 px-4 md:mx-auto md:px-0 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {cards.map((card) => (
             <div
