@@ -3,16 +3,14 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
-  Calendar,
-  MessageCircle,
   ShieldCheck,
   ArrowRight,
   Users,
-  FileText,
   Check,
 } from 'lucide-react';
 import CurvedMenu from '@/components/ui/curved-menu';
 import StackingCards, { type ServiceStackItem } from '@/components/ui/stacking-cards';
+import HeroDashboardShowcase from '@/components/landing/HeroDashboardShowcase';
 import LandingGalleryFaqFooter from '@/components/landing/LandingGalleryFaqFooter';
 import { LandingStore, DEFAULT_GALLERY_PHOTOS, type GalleryPhoto } from '@/lib/landing-store';
 import { type Language, TRANSLATIONS } from '@/lib/translations';
@@ -236,106 +234,13 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Floating Collage Stage */}
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="hidden lg:grid absolute right-[23%] xl:right-[26%] top-[110px] z-0 grid-cols-3 gap-2.5 opacity-65 pointer-events-none select-none">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <div key={i} className="w-10 h-10 xl:w-11 xl:h-11 rounded-2xl bg-[#80000f]/[0.08]" />
-            ))}
-          </div>
-          <div className="hidden lg:grid absolute -right-2 top-4 z-0 grid-cols-2 gap-2 opacity-35 pointer-events-none select-none">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="w-9 h-9 xl:w-10 xl:h-10 rounded-2xl bg-[#80000f]/[0.08]" />
-            ))}
-          </div>
-          <div className="hidden lg:grid absolute left-[12%] bottom-6 z-0 grid-cols-3 gap-2 opacity-40 pointer-events-none select-none">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="w-9 h-9 xl:w-10 xl:h-10 rounded-2xl bg-[#80000f]/[0.08]" />
-            ))}
-          </div>
-
-          <div className="hidden lg:block relative h-[560px] xl:h-[620px] w-full">
-            <div className="absolute top-2 left-4 xl:left-8 w-44 xl:w-52 h-44 xl:h-52 rounded-2xl overflow-hidden shadow-md border-2 border-white ring-1 ring-zinc-200/50 z-10 group">
-              <img
-                src="/images/dok_bumil_checkup.jpg"
-                alt="Pemeriksaan Ibu Hamil"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            </div>
-
-            <div className="absolute top-[145px] left-14 xl:left-20 z-30 bg-white/95 backdrop-blur-md border border-zinc-200/80 shadow-md rounded-full px-4 py-2 flex items-center gap-2 text-xs font-semibold text-zinc-800 whitespace-nowrap">
-              <MessageCircle className="w-3.5 h-3.5 text-zinc-600" />
-              <span>{t.hero.badge1}</span>
-            </div>
-
-            <div className="absolute top-[170px] left-28 xl:left-36 w-[340px] xl:w-[410px] h-48 xl:h-56 rounded-2xl overflow-hidden shadow-lg border-2 border-white ring-1 ring-zinc-200/50 z-10 group">
-              <img
-                src="/images/dok_timbang_balita.jpg"
-                alt="Penimbangan Balita Serentak"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            </div>
-
-            <div className="absolute top-[290px] left-4 xl:left-8 w-44 xl:w-52 h-64 xl:h-72 rounded-2xl overflow-hidden shadow-md border-2 border-white ring-1 ring-zinc-200/50 z-10 group">
-              <img
-                src="/images/galeri_imunisasi.jpg"
-                alt="Pelayanan Imunisasi Balita"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            </div>
-
-            <div className="absolute top-2 right-4 xl:right-8 w-56 xl:w-64 h-48 xl:h-54 rounded-2xl overflow-hidden shadow-md border-2 border-white ring-1 ring-zinc-200/50 z-10 group">
-              <img
-                src="/images/konseling_pilihan_tepat.jpg"
-                alt="Konseling Gizi Balita & Ibu"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            </div>
-
-            <div className="absolute top-[125px] right-[24%] xl:right-[27%] z-30 bg-white/95 backdrop-blur-md border border-zinc-200/80 shadow-md rounded-full px-4 py-2 flex items-center gap-2 text-xs font-semibold text-zinc-800 whitespace-nowrap">
-              <Calendar className="w-3.5 h-3.5 text-zinc-600" />
-              <span>{t.hero.badge2}</span>
-            </div>
-
-            <div className="absolute top-[260px] right-[35%] xl:right-[38%] w-32 xl:w-36 h-48 xl:h-56 rounded-2xl overflow-hidden shadow-md border-2 border-white ring-1 ring-zinc-200/50 z-10 group">
-              <img
-                src="/images/galeri_pmt.jpg"
-                alt="Distribusi Makanan Bergizi"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            </div>
-
-            <div className="absolute top-[370px] right-[37%] xl:right-[41%] z-30 bg-white/95 backdrop-blur-md border border-zinc-200/80 shadow-md rounded-full px-4 py-2 flex items-center gap-2 text-xs font-semibold text-zinc-800 whitespace-nowrap">
-              <FileText className="w-3.5 h-3.5 text-zinc-600" />
-              <span>{t.hero.badge3}</span>
-            </div>
-
-            <div className="absolute top-[210px] right-4 xl:right-8 w-72 xl:w-80 h-48 xl:h-56 rounded-2xl overflow-hidden shadow-lg border-2 border-white ring-1 ring-zinc-200/50 z-10 group">
-              <img
-                src="/images/galeri_lansia.jpg"
-                alt="Pemeriksaan Kesehatan Lansia"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            </div>
-          </div>
-
-          <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
-            <div className="relative rounded-2xl overflow-hidden shadow-md border-2 border-white aspect-[4/3]">
-              <img src="/images/dok_timbang_balita.jpg" alt="Penimbangan Balita" className="w-full h-full object-cover" />
-              <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md border border-zinc-100 shadow-sm rounded-full px-3 py-1 flex items-center gap-1.5 text-[11px] font-semibold text-zinc-800">
-                <MessageCircle className="w-3.5 h-3.5 text-zinc-600" />
-                <span>{t.hero.badge1}</span>
-              </div>
-            </div>
-            <div className="relative rounded-2xl overflow-hidden shadow-md border-2 border-white aspect-[4/3]">
-              <img src="/images/konseling_pilihan_tepat.jpg" alt="Konseling Gizi" className="w-full h-full object-cover" />
-              <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md border border-zinc-100 shadow-sm rounded-full px-3 py-1 flex items-center gap-1.5 text-[11px] font-semibold text-zinc-800">
-                <Calendar className="w-3.5 h-3.5 text-zinc-600" />
-                <span>{t.hero.badge2}</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Live Interactive Dashboard Preview Showcase */}
+        <HeroDashboardShowcase
+          lang={lang}
+          badge1={t.hero.badge1}
+          badge2={t.hero.badge2}
+          badge3={t.hero.badge3}
+        />
       </section>
 
       {/* 3. VALUE PROPOSITION STAT STRIP */}

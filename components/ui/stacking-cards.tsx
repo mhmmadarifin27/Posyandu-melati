@@ -13,6 +13,7 @@ export interface ServiceStackItem {
   schedule: string;
   lead: string;
   image: string;
+  previewPath?: string;
   themeGradient?: string;
   ctaText?: string;
 }
@@ -181,15 +182,35 @@ export default function StackingCards({
                       </div>
                     </div>
 
-                    {/* Right Column: High-Res Photo Frame (Kotak Tegas & Bersih Tanpa Tulisan) */}
+                    {/* Right Column: Live Dashboard App Preview Window */}
                     <div className="lg:col-span-5">
-                      <div className="relative aspect-[4/3] lg:aspect-[5/4] rounded-2xl overflow-hidden shadow-md border-2 border-slate-200/90 group bg-slate-100">
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                        />
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onSelectService && onSelectService(item)}
+                        className="w-full text-left rounded-2xl overflow-hidden shadow-lg shadow-slate-300/50 border border-slate-200/95 bg-slate-50 group cursor-pointer transition-all hover:shadow-xl hover:border-[#f8c8c8] block"
+                        title={`Perbesar pratinjau ${item.title}`}
+                      >
+                        <div className="h-7 px-3 bg-slate-100/95 border-b border-slate-200/90 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="w-2 h-2 rounded-full bg-rose-400" />
+                            <span className="w-2 h-2 rounded-full bg-amber-400" />
+                            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                          </div>
+                          <span className="text-[10px] font-mono text-slate-500 truncate px-2 py-0.5 rounded-full bg-white border border-slate-200/80">
+                            {item.previewPath || 'posyandugo.vercel.app/dashboard'}
+                          </span>
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-[#80000f] shrink-0">
+                            Live UI
+                          </span>
+                        </div>
+                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f8fafc]">
+                          <img
+                            src={item.image}
+                            alt={`Preview ${item.title}`}
+                            className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
+                          />
+                        </div>
+                      </button>
                     </div>
                   </div>
                 </div>

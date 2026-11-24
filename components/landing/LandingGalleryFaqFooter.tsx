@@ -115,22 +115,32 @@ export default function LandingGalleryFaqFooter({
 
       {/* 8. MODAL LIGHTBOX DETAIL FITUR */}
       {activeModalCard && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-rose-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="relative aspect-[16/9] bg-rose-50">
-              <img
-                src={activeModalCard.image}
-                alt={activeModalCard.title}
-                className="w-full h-full object-cover"
-              />
+        <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-rose-200 animate-in fade-in zoom-in-95 duration-150 max-h-[92vh] overflow-y-auto">
+            <div className="h-8 px-3.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+              </div>
+              <span className="text-[11px] font-mono text-slate-500 truncate">
+                {activeModalCard.previewPath || 'posyandugo.vercel.app'}
+              </span>
               <button
                 type="button"
                 onClick={onCloseModal}
-                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-900/70 text-white hover:bg-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-6 h-6 rounded-full bg-slate-200/80 text-slate-700 hover:bg-[#80000f] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                 aria-label="Tutup Detail"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
+            </div>
+            <div className="relative aspect-[16/10] bg-[#f8fafc] border-b border-slate-200">
+              <img
+                src={activeModalCard.image}
+                alt={activeModalCard.title}
+                className="w-full h-full object-cover object-top"
+              />
             </div>
             <div className="p-6 space-y-4">
               <div>
