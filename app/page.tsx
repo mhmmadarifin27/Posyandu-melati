@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import CurvedMenu from '@/components/ui/curved-menu';
 import StackingCards, { type ServiceStackItem } from '@/components/ui/stacking-cards';
-import HeroDashboardShowcase from '@/components/landing/HeroDashboardShowcase';
+import ScrollHeroSection from '@/components/landing/ScrollHeroSection';
 import HowItWorksSection from '@/components/landing/HowItWorksSection';
 import LandingGalleryFaqFooter from '@/components/landing/LandingGalleryFaqFooter';
 import { LandingStore, DEFAULT_GALLERY_PHOTOS, type GalleryPhoto } from '@/lib/landing-store';
@@ -120,10 +120,10 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#faf6f6] text-slate-800 font-sans selection:bg-[#80000f]/20 selection:text-[#80000f] scroll-smooth">
-      {/* 1. MAIN NAVBAR */}
+      {/* 1. MAIN NAVBAR (Tetap terlihat selama transisi hero scroll agar dramatis ala Spendee) */}
       <header
         className={`fixed top-4 left-0 right-0 z-50 transition-all duration-300 ease-in-out px-4 flex justify-center pointer-events-none ${
-          scrollDirection === 'down' && scrollY > 60
+          scrollDirection === 'down' && scrollY > 1550
             ? '-translate-y-28 opacity-0'
             : 'translate-y-0 opacity-100'
         }`}
@@ -229,48 +229,8 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* 2. HERO SECTION */}
-      <section className="relative w-full overflow-hidden bg-[#faf6f6] pt-28 sm:pt-36 pb-16 sm:pb-22">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] sm:w-[1000px] lg:w-[1300px] h-[360px] sm:h-[460px] pointer-events-none rounded-b-[100%] bg-gradient-to-b from-[#80000f]/[0.08] via-[#80000f]/[0.03] to-transparent blur-2xl" />
-        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_45%_at_50%_0%,rgba(128,0,15,0.06),rgba(250,246,246,0))]" />
-
-        <div className="relative z-20 max-w-2xl mx-auto px-4 sm:px-6 text-center space-y-4 mb-10 sm:mb-14">
-          <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold text-[#18181B] tracking-tight leading-[1.12]">
-            {t.hero.titleLine1} <br className="hidden sm:inline" />
-            <span className="text-[#80000f] font-black">{t.hero.titleHighlight}</span>
-          </h1>
-
-          <p className="text-zinc-500 text-xs sm:text-sm md:text-[15px] leading-relaxed max-w-lg mx-auto">
-            {t.hero.subtitle}
-          </p>
-
-          <div className="pt-2 flex items-center justify-center gap-3">
-            <Link
-              href="/daftar"
-              className="inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 rounded-full bg-[#80000f] hover:bg-[#9c0013] text-white font-medium text-xs sm:text-sm shadow-md shadow-rose-950/20 transition-all hover:scale-102 active:scale-98 group cursor-pointer"
-            >
-              <span>{t.hero.ctaPrimary}</span>
-              <span className="w-5 h-5 rounded-full bg-[#60000b] flex items-center justify-center text-[10px] text-white font-bold group-hover:translate-x-0.5 transition-transform">
-                &gt;
-              </span>
-            </Link>
-            <Link
-              href="/login"
-              className="px-6 sm:px-7 py-3 rounded-full bg-white hover:bg-zinc-50 text-zinc-800 font-medium text-xs sm:text-sm border border-zinc-200 shadow-2xs transition-all hover:scale-102 active:scale-98 cursor-pointer"
-            >
-              {t.hero.ctaSecondary}
-            </Link>
-          </div>
-        </div>
-
-        {/* Live Interactive Dashboard Preview Showcase */}
-        <HeroDashboardShowcase
-          lang={lang}
-          badge1={t.hero.badge1}
-          badge2={t.hero.badge2}
-          badge3={t.hero.badge3}
-        />
-      </section>
+      {/* 2. SCROLL-DRIVEN HERO SECTION (Animasi Tirai Lingkaran Maroon ala Spendee) */}
+      <ScrollHeroSection lang={lang} t={t} />
 
       {/* 3. VALUE PROPOSITION STAT STRIP (3 Kolom Sejajar di Mobile & Desktop) */}
       <section className="relative -mt-6 sm:-mt-10 z-20 max-w-5xl mx-auto px-4 sm:px-6">
