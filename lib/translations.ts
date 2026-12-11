@@ -7,6 +7,7 @@ export const TRANSLATIONS = {
       features: 'Fitur Unggulan',
       faq: 'FAQ',
       documentation: 'Dokumentasi',
+      visitorInfo: 'Informasi Pengunjung',
       login: 'Login',
     },
     hero: {
@@ -217,6 +218,7 @@ export const TRANSLATIONS = {
       features: 'Features',
       faq: 'FAQ',
       documentation: 'Gallery',
+      visitorInfo: 'Visitor Guide',
       login: 'Login',
     },
     hero: {

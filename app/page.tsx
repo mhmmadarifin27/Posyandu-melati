@@ -111,6 +111,11 @@ export default function LandingPage() {
       subheading: lang === 'id' ? 'Pusat Informasi & Bantuan' : 'Information & Support',
     },
     {
+      heading: t.nav.visitorInfo,
+      href: '/informasi-pengunjung',
+      subheading: lang === 'id' ? 'Buku Pedoman Pendaftaran & Login' : 'Registration & Login Handbook',
+    },
+    {
       heading: lang === 'id' ? 'Daftar Mandiri' : 'Self-Register',
       href: '/daftar',
       subheading: lang === 'id' ? 'Formulir Pendaftaran Cepat' : 'Fast Registration Form',
@@ -154,6 +159,12 @@ export default function LandingPage() {
             <a href="#faq" className="hover:text-[#80000f] transition-colors">
               {t.nav.faq}
             </a>
+            <Link
+              href="/informasi-pengunjung"
+              className="hover:text-[#80000f] transition-colors font-bold text-[#80000f]/90"
+            >
+              {t.nav.visitorInfo}
+            </Link>
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">

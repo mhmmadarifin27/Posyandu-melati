@@ -61,6 +61,7 @@ const PORTAL_ROUTE_PREFIXES = [
   '/e-kms',
   '/rekomendasi-mbg',
   '/laporan',
+  '/panduan',
 ];
 
 function isPortalRoute(pathname: string | null): boolean {

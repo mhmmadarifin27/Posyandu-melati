@@ -1,0 +1,19 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # Berjalan otomatis setiap 3 hari sekali pukul 02:00 UTC (09:00 WIB)
+    # untuk mencegah project Supabase Free Tier ter-pause setelah 7 hari idle.
+    - cron: '0 2 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping PosyanduGo Health Endpoint
+        run: |
+          echo "Pinging https://posyandugo.vercel.app/api/health ..."
+          response=$(curl -fsS --max-time 30 https://posyandugo.vercel.app/api/health)
+          echo "Response: $response"
+          echo "$response" | grep -q '"ok":true'

@@ -10,6 +10,7 @@ const PROTECTED_POSYANDU_PATHS = [
   '/bumil',
   '/lansia',
   '/laporan',
+  '/panduan',
   '/pengaturan-akun',
 ];
 
@@ -56,6 +57,7 @@ export const config = {
     '/bumil/:path*',
     '/lansia/:path*',
     '/laporan/:path*',
+    '/panduan/:path*',
     '/pengaturan-akun/:path*',
   ],
 };

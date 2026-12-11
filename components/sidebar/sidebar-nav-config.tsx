@@ -12,6 +12,7 @@ import {
   FileSpreadsheet,
   KeyRound,
   Building2,
+  BookOpen,
 } from 'lucide-react';
 
 export interface NavItemConfig {
@@ -93,6 +94,7 @@ export const ADMIN_DATA_NAV: NavItemConfig[] = [
   { name: 'Ibu Hamil & Menyusui', href: '/bumil', icon: <HeartPulse className="w-4 h-4 shrink-0" /> },
   { name: 'Posyandu Lansia', href: '/lansia', icon: <Activity className="w-4 h-4 shrink-0" /> },
   { name: 'Laporan Posyandu', href: '/laporan', icon: <FileSpreadsheet className="w-4 h-4 shrink-0" /> },
+  { name: 'Panduan Penggunaan', href: '/panduan', icon: <BookOpen className="w-4 h-4 shrink-0" /> },
 ];
 
 export const ACCOUNT_NAV: NavItemConfig[] = [
