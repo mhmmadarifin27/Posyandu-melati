@@ -161,7 +161,7 @@ export default function LandingPage() {
             </a>
             <Link
               href="/informasi-pengunjung"
-              className="hover:text-[#80000f] transition-colors font-bold text-[#80000f]/90"
+              className="hover:text-[#80000f] transition-colors"
             >
               {t.nav.visitorInfo}
             </Link>
